@@ -1,0 +1,41 @@
+# Java Under the Hood 1.1 (Lesson 1, How Java runs): "Java is NOT platform independent". In about
+# 50 seconds: why one class file runs everywhere (bytecode, one JVM per system), why a compiled C
+# program doesn't, the four bytes every class file starts with, and the interview answer. Ends on a
+# question for the comments. Two openings for the owner to pick from: A (the claim) and B (`say_b`,
+# the interview question). `scene` names the visual each line plays over; `say` is spoken, `show`
+# is the caption.
+id: 1.1-not-independent
+lesson: 1
+part: "1.1"
+keyword: JVM
+title: "Java Is NOT Platform Independent"
+youtube_title: "Is Java Platform Independent? (Interview Question) #Java"
+lines:
+  - {id: l1, scene: hook, say: "Java is not platform independent.",
+     show: "Java is NOT platform independent.",
+     say_b: "Interview question: is the JVM platform independent? Most people say yes.",
+     show_b: "Interview question: is the JVM platform independent? Most people say yes."}
+  - {id: l2, scene: split, say: "Your code is. The JVM running it is not. And that's the whole trick.",
+     say_b: "Wrong. Your code is. The JVM running it is not. And that's the whole trick."}
+  - {id: l3, scene: cbook, say: "A compiled C program is like a book printed in one language: one machine's own instructions. Want it on Linux? Compile it again."}
+  - {id: l4, scene: bytecode, say: "Java compiles once, into bytecode: a language no real processor speaks. Every class file even starts with the same four bytes. Cafe babe.",
+     show: "Java compiles once, into bytecode: a language no real processor speaks. Every class file even starts with the same 4 bytes: CAFEBABE."}
+  - {id: l5, scene: interpreters, say: "Then every system gets its own interpreter: a JVM built for that one machine, reading your bytecode in the machine's own language."}
+  - {id: l6, scene: downloads, say: "That's why the JDK you download is different for Windows, Mac and Linux. Your class file is not."}
+  - {id: l7, scene: answer, say: "So in an interview: bytecode is platform independent. The JVM is platform dependent. And the second is what makes the first possible."}
+  - {id: l8, scene: next, say: "Next: what's really inside that class file. Hint: it has no loops."}
+  - {id: l9, scene: question, say: "Quick test: is Java compiled, or interpreted? Comment your answer."}
+
+fact_check:
+  - claim: "Every class file starts with the magic number 0xCAFEBABE; Hello.class compiled by JDK 17 starts cafe babe 0000 003d (major version 61)"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-4.html (4.1); derived from samples/Hello.java with javac 17.0.18"
+  - claim: "Class file major version 61 is Java SE 17"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-4.html (Table 4.1-A)"
+  - claim: "Bytecode is the instruction set of the Java Virtual Machine, an abstract machine, not a real processor"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-1.html (1.2)"
+  - claim: "The JDK is downloaded per operating system and processor: Temurin 17 ships Windows x64 as .msi, macOS AArch64 as .pkg, Linux x64 as .tar.gz (checked 2 Dec 2026, 17.0.21.1+2)"
+    source: "https://api.adoptium.net/v3/assets/latest/17/hotspot?image_type=jdk&vendor=eclipse"
+  - claim: "A compiled C program is machine code for one processor and operating system; running it elsewhere needs a new compile"
+    source: "general (an executable's format and instruction set are platform specific: PE on Windows, ELF on Linux, Mach-O on macOS)"
+  - claim: "Java is both compiled (javac to bytecode) and interpreted (the JVM interprets it, then JIT-compiles hot code)"
+    source: "the owner's Java Deep Dive notes, Lesson 1, Step 4: the execution engine (answered in 1.5)"

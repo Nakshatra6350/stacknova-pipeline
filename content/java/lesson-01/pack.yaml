@@ -1,0 +1,217 @@
+# The free notes for Java Under the Hood, Lesson 1: How Java runs (keyword JVM), sent by hand to
+# everyone who follows and comments JVM. Built by studio/scripts/pack.py content/java/lesson-01 into
+# out/release/packs/. Drawn from the owner's "Java Deep Dive" notes, Lesson 1; every output shown is
+# real, from JDK 17.0.18 (HotSpot) on Windows, 2 Dec 2026 (samples/ and ../1.1-not-independent/samples/).
+keyword: JVM
+file: stacknova-java-lesson-01-how-java-runs
+lang: java
+kicker: "JAVA UNDER THE HOOD · FREE NOTES · LESSON 1"
+title: How Java Runs
+subtitle: What really happens between typing java Hello and your first line of output. Bytecode, class loading, the JVM's memory and the JIT, with the interview answers.
+versions: "Every output in these notes is real: JDK 17.0.18 (HotSpot) on a Windows laptop, 2 Dec 2026."
+inside:
+  - "Part 1 · Source to running code: javac, bytecode, CAFEBABE, class loading"
+  - "Part 2 · Inside the JVM: memory, where variables live, the JIT"
+  - "Part 3 · Interview kit: 10 questions, predict the output, a cheat sheet"
+
+sections:
+  - kind: flowchart
+    title: The journey of java Hello
+    lead: "From source file to output, in order."
+    nodes:
+      - {head: "javac Hello.java", body: "Compiles once, before the program runs. Writes Hello.class: bytecode, starting with CAFEBABE."}
+      - {head: "java Hello starts a JVM", body: "The operating system starts a JVM process: heap, metaspace, garbage collector threads, and the main thread with its stack."}
+      - {head: "Load", body: "The Application class loader reads Hello.class, asking its parent loaders first."}
+      - {head: "Link", body: "Verify the bytecode is safe, prepare static fields (0, false, null), resolve references to real addresses."}
+      - {head: "Initialize", body: "Static fields get their real values; static blocks run, in source order."}
+      - {head: "Run main", body: "A frame is pushed on the main thread's stack. The interpreter starts; hot code is compiled by the JIT while it runs.", tone: ok}
+    after:
+      - callout: "Bytecode is platform independent; each JVM is built for one system. That's why the JDK download differs per system while Hello.class doesn't."
+        label: ONE FILE, EVERY SYSTEM
+        tone: ok
+
+  - kind: table
+    title: Key terms
+    columns: [TERM, WHAT IT IS]
+    widths: "34mm 1fr"
+    rows:
+      - ["JVM", "The program that runs bytecode. A specification with many implementations."]
+      - ["HotSpot", "The JVM in OpenJDK, the one almost everyone runs."]
+      - ["JRE", "JVM plus the standard library: enough to run Java. Since Java 11, Oracle ships no separate JRE; you install the JDK."]
+      - ["JDK", "JRE plus the tools: javac, javap, jar and more."]
+      - ["Bytecode", "Instructions for the JVM, an abstract machine. No real processor runs them."]
+      - ["Class file", "One compiled class: a header (CAFEBABE, version), a constant pool, fields and methods."]
+      - ["Class loader", "Finds class bytes and turns them into a class in the JVM."]
+      - ["Verifier", "Checks bytecode is safe before it runs, wherever it came from."]
+      - ["Heap", "Shared by all threads. Every object and array lives here."]
+      - ["Stack", "One per thread. One frame per method call: its local variables and working values."]
+      - ["Metaspace", "Native memory for class metadata."]
+      - ["JIT", "The just-in-time compiler: turns hot bytecode into machine code while the program runs (C1, then C2)."]
+
+  - kind: code
+    title: What javac writes
+    lead: "`javac Hello.java` writes Hello.class. Its first bytes, from `xxd Hello.class`, are `cafe babe 0000 003d`."
+    from: ../1.1-not-independent/samples/Hello.java
+    lines: [1, 5]
+    after:
+      - p: "**cafe babe** is the magic number every class file starts with. **003d** is the major version, 61: Java 17. Others to know: **52** Java 8, **55** Java 11, **65** Java 21, **69** Java 25."
+      - p: "`javap -c Add` shows what `int sum = a + b;` becomes:"
+      - code: |
+          int a = 2;         iconst_2   push 2
+                             istore_1   pop into slot 1 (a)
+          int b = 3;         iconst_3   push 3
+                             istore_2   pop into slot 2 (b)
+          int sum = a + b;   iload_1    push a
+                             iload_2    push b
+                             iadd       pop two, push the sum
+                             istore_3   pop into slot 3 (sum)
+      - bullets:
+          - "**A stack machine:** no registers. Instructions pop their inputs from the operand stack and push results back."
+          - "**The prefix is the type:** iadd int, ladd long, fadd float, dadd double. long and double take two 32-bit slots."
+          - "**Slot 0 is args** because main is static. In an instance method, slot 0 is this."
+          - "**No loops:** a for loop becomes a compare (if_icmpge) and a jump back (goto)."
+
+  - kind: table
+    title: Class loading
+    lead: "Three class loaders, each with a parent. With **parent delegation**, a loader asks its parent first, all the way up to Bootstrap."
+    columns: [LOADER, LOADS]
+    widths: "34mm 1fr"
+    rows:
+      - ["Bootstrap", "Core Java: java.lang.String, java.util.*. Built into the JVM."]
+      - ["Platform", "The other platform modules. (Called Extension before Java 9.)"]
+      - ["Application", "Your classes, from the classpath."]
+    after:
+      - p: "**Why it matters:** your own java.lang.String is never used, because Bootstrap always loads the real one first. Defining a class in a java.* package with your own loader throws SecurityException: \"Prohibited package name\"."
+      - p: "**Classes load lazily**, on first use, not all at startup. Then they are linked: **verified** (types used correctly, no stack underflow or overflow, jumps land on real instructions), **prepared** (static fields set to 0, false or null) and **resolved** (symbolic references become real addresses). Then **initialized**: static fields get their values and static blocks run."
+      - p: "**Why verify what javac already checked?** Bytecode can come from anywhere: Kotlin or Scala compilers, classes generated at runtime (Spring and Hibernate do this), or a file someone edited. The JVM trusts nothing."
+      - p: "**The version check happens while loading.** Code compiled for Java 17 on a Java 11 server fails with UnsupportedClassVersionError: \"class file version 61.0 ... only recognizes class file versions up to 55.0\". Fix it with `javac --release 11`, or upgrade the server. A classic trap: JDK 17 installed, but the IDE's project SDK still set to 11."
+
+  - kind: table
+    title: The memory areas
+    columns: [AREA, SHARED, HOLDS]
+    widths: "30mm 24mm 1fr"
+    rows:
+      - ["Heap", "Shared", "Every object and array, the String pool, static fields (HotSpot, Java 8+). Cleaned by the GC."]
+      - ["Metaspace", "Shared", "Class metadata and the runtime constant pool. Native memory."]
+      - ["JVM stack", "Per thread", "One frame per method call."]
+      - ["PC register", "Per thread", "The instruction being run."]
+      - ["Native stack", "Per thread", "Frames of native (C/C++) methods."]
+    after:
+      - p: "Two famous failures, both Errors, not exceptions. **OutOfMemoryError:** the heap is full and the GC can't free enough. **StackOverflowError:** too many frames on one stack, usually endless recursion, like dive() in samples/Deep.java:"
+      - from: samples/Deep.java
+        lines: [4, 7]
+      - p: "`-Xss` sets each thread's stack size. Three runs each, JDK 17.0.18:"
+      - code: |
+          java Deep             depth 26,217   23,380   25,259
+          java -Xss256k Deep    depth  3,843    3,599    3,727
+          java -Xss4m Deep      depth 102,034  226,929  223,625
+      - p: "More stack, deeper calls. The depth moves between runs mostly because the JIT compiles dive() part-way through, and a compiled frame is a different size from an interpreted one."
+
+  - kind: table
+    title: Where variables actually live
+    lead: "It depends on where a variable is declared, not on its type."
+    columns: [DECLARED AS, LIVES IN]
+    widths: "1fr 1fr"
+    rows:
+      - ["A local primitive, or a parameter", "The stack frame"]
+      - ["A local reference", "The stack frame (just the reference)"]
+      - ["Any object or array", "The heap"]
+      - [{t: "A field, even an int", tone: bad}, {t: "Inside its object, on the heap", tone: bad}]
+      - ["A static field", "With its class (on the heap in HotSpot since Java 8)"]
+    after:
+      - callout: "\"Primitives live on the stack\" is only half true. In class Point { int x; }, x is on the heap, inside the Point."
+        label: INTERVIEW TRAP
+        tone: bad
+      - p: "**Why it matters.** Thread safety: a local int can never be changed by another thread, but the objects locals point to are shared. Lifetime: locals vanish when the frame pops; objects live until the GC finds them unreachable. Cost: every new is an allocation and future GC work."
+      - p: "**Deep cut: escape analysis.** Once a method is hot, C2 checks whether an object escapes it. If not, it may skip creating the object and keep its fields in registers. Only after JIT compilation: the interpreter always allocates."
+
+  - kind: text
+    title: The JIT
+    lead: "The interpreter starts instantly but runs slowly. So the JVM counts how often each method and loop runs, and sends hot code to the JIT, in background threads."
+    blocks:
+      - bullets:
+          - "**C1** compiles quickly, with light optimisations."
+          - "**C2** compiles slowly, with aggressive ones: inlining (pasting a small method into its caller), escape analysis, loop unrolling, dead-code elimination."
+          - "**Tiered compilation:** interpreted, then C1, then C2."
+          - "**Deoptimisation:** C2 bets on what it has seen (which branches run, which types appear). If a bet breaks, say a new subclass loads, the JVM goes back to the interpreter."
+      - p: "**Why not compile everything first, like C?** Startup would be slower, and the JIT uses information no ahead-of-time compiler has: what your program really does."
+      - p: "**In production this is warm-up.** A freshly deployed service is slow for its first requests. Teams send warm-up traffic before real users, or, where startup matters most, use GraalVM native image (Spring Boot 3 supports it)."
+      - callout: "Both. javac compiles your code to bytecode; the JVM interprets that bytecode, then compiles the hot parts to machine code while it runs."
+        label: "COMPILED OR INTERPRETED?"
+        tone: ok
+
+  - kind: qa
+    title: 10 interview questions
+    items:
+      - q: Is Java compiled or interpreted?
+        a: "Both. javac compiles to bytecode; the JVM interprets it and JIT-compiles the hot parts."
+      - q: Is the JVM platform independent?
+        a: "No. The bytecode is; each JVM is built for one system, and that's what makes the bytecode portable."
+      - q: Why does the JVM verify bytecode javac already checked?
+        a: "Bytecode can come from other compilers, runtime generation or a tampered file. The verifier protects the JVM."
+      - q: Can you write your own java.lang.String?
+        a: "You can write it, but parent delegation always loads the real one, and a java.* class from your own loader throws SecurityException."
+      - q: Do primitives live on the stack?
+        a: "Local ones do. A primitive field lives inside its object, on the heap; escape analysis can even remove objects."
+      - q: Do two threads running one method share its locals?
+        a: "No: each thread has its own stack and each call its own frame. The objects those locals point to are shared."
+      - q: Why do Java services speed up after a few minutes?
+        a: "JIT warm-up: hot code moves from the interpreter to C1, then C2."
+      - q: Code built on JDK 17 fails on a Java 11 server. Why?
+        a: "UnsupportedClassVersionError: the loader reads major version 61 and the Java 11 JVM accepts up to 55."
+      - q: Can main be private?
+        a: "It compiles, but in Java 17 the launcher says \"Main method not found\". Java 25 lets main be non-public, non-static and parameterless, but still not private."
+      - q: Can a program run without main?
+        a: "Not since Java 7: the launcher checks for main before initializing the class, so a static block alone never runs."
+
+  - kind: table
+    title: Predict the output
+    lead: "Try each on Hello.java before you read the answer. Every answer is real JDK 17 output."
+    columns: [CHANGE, WHAT HAPPENS]
+    widths: "1fr 1fr"
+    rows:
+      - ["Remove static from main", {t: "Compiles. At launch: \"Main method is not static in class Hello\"", tone: bad}]
+      - ["Make main private", {t: "Compiles. At launch: \"Main method not found in class Hello\"", tone: bad}]
+      - ["Rename the class to Hello2, still in Hello.java", {t: "Compile error: class Hello2 is public, should be declared in a file named Hello2.java", tone: bad}]
+      - ["Add class Helper {} to the same file", "Compiles to two files: Hello.class and Helper.class"]
+      - ["java Args one two \"three four\"", "3 arguments: one, two, three four (quotes group words)"]
+      - ["javap -v Hello", "Shows major version: 61"]
+    after:
+      - p: "**The mistakes people make:**"
+      - bullets:
+          - "\"java Hello compiles the source.\" javac already did; the JVM runs .class files."
+          - "\"The JVM loads every class at startup.\" Loading is lazy, on first use."
+          - "\"The JIT reuses code.\" It compiles hot bytecode to machine code."
+          - "\"Slot 0 holds the main object.\" main is static: slot 0 is args."
+          - "\"JDK 17 is installed, so the project is on 17.\" Check the IDE's project SDK."
+
+  - kind: table
+    title: The one-page cheat sheet
+    lead: "Screenshot this one."
+    columns: [TOPIC, REMEMBER]
+    widths: "34mm 1fr"
+    rows:
+      - ["Compile", "javac → bytecode, once"]
+      - ["Class file", "Starts CAFEBABE; major 61 = Java 17"]
+      - ["Portability", "Bytecode is portable because every JVM isn't"]
+      - ["JVM", "A stack machine: no registers, no loops, only jumps"]
+      - ["Class loaders", "Bootstrap → Platform → Application; parent first"]
+      - ["Loading", "Lazy. Load, link (verify, prepare, resolve), initialize"]
+      - ["Stack", "One per thread, a frame per call; -Xss sets its size"]
+      - ["Heap", "Shared; every object, array and field"]
+      - ["JIT", "Interpreter → C1 → C2; warm-up"]
+      - ["Compiled?", "Both compiled and interpreted"]
+
+end:
+  video: "Java Under the Hood, Lesson 1: How Java runs, on Instagram @stacknova.dev and YouTube @StackNovaDev."
+  next: "These are the notes for Lesson 1. Next is Lesson 2, data types and operators: why 0.1 + 0.2 isn't 0.3. Follow, and comment the keyword on Lesson 2's videos to get its notes."
+  more: "Run every example yourself: javac, java, javap -c, javap -v and xxd on your own classes. Ten minutes with javap teaches more than an hour of reading."
+
+sources_lead: Every claim in these notes comes from one of these, or from the outputs in them (JDK 17.0.18, 2 Dec 2026).
+extra_sources:
+  - {title: "The Java Virtual Machine Specification, Java SE 17 — Chapter 4: The class File Format (magic 0xCAFEBABE, major versions)", url: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-4.html"}
+  - {title: "The Java Virtual Machine Specification, Java SE 17 — Chapter 2: run-time data areas, frames", url: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html"}
+  - {title: "The Java Virtual Machine Specification, Java SE 17 — Chapter 5: Loading, Linking, and Initializing", url: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-5.html"}
+  - {title: "The Java Language Specification, Java SE 25 — 12.1.4 Invoke a main method (candidate main methods)", url: "https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html"}
+  - {title: "The java command, JDK 17 (-Xss)", url: "https://docs.oracle.com/en/java/javase/17/docs/specs/man/java.html"}
+  - {title: "Eclipse Temurin 17 downloads (Adoptium API)", url: "https://api.adoptium.net/v3/assets/latest/17/hotspot?image_type=jdk&vendor=eclipse"}
