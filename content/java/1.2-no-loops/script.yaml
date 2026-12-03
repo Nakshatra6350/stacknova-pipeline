@@ -1,0 +1,44 @@
+# Java Under the Hood 1.2 (Lesson 1, How Java runs): "Your for loop doesn't exist". In about a
+# minute: javap shows a for loop compiled to a compare and a goto, the JVM as a stack machine (a
+# stack of plates), sum += i as four instructions on the operand stack, variables as numbered slots,
+# and a while loop compiling to the same bytes. Opens on an interview question, like 1.1's B (the
+# owner's pick of 3 Dec 2026), and ends on a question for the comments. `scene` names the visual each
+# line plays over; `say` is spoken, `show` is the caption.
+id: 1.2-no-loops
+lesson: 1
+part: "1.2"
+keyword: JVM
+title: "Your For Loop Doesn't Exist"
+youtube_title: "What Does a Java For Loop Compile To? #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: what does a for loop compile to? Not a loop."}
+  - {id: l2, scene: javap, say: "Compile it, open it with java-p, and the loop is gone. Just a compare, and a go to that jumps back up.",
+     show: "Compile it, open it with javap, and the loop is gone. Just a compare, and a goto that jumps back up."}
+  - {id: l3, scene: plates, say: "Because the JVM is a stack machine. Like a stack of plates: you can only put one on top, or take the top one off."}
+  - {id: l4, scene: iadd, say: "So sum plus equals i is four steps. Load sum. Load i. I add takes the top two, and pushes back one. Store it in sum.",
+     show: "So sum += i is 4 steps. Load sum. Load i. iadd takes the top two, and pushes back one. Store it in sum."}
+  - {id: l5, scene: slots, say: "And your variable names? Gone. Sum is just slot one, i is slot two.",
+     show: "And your variable names? Gone. sum is just slot 1, i is slot 2."}
+  - {id: l6, scene: twist, say: "The twist: write it as a while loop, and you get the exact same bytecode. Byte for byte."}
+  - {id: l7, scene: answer, say: "So the interview answer: a loop is a compare and a go to, running on an operand stack, not registers.",
+     show: "So the interview answer: a loop is a compare and a goto, running on an operand stack, not registers."}
+  - {id: l8, scene: next, say: "Next: can you replace java dot lang dot String with your own?",
+     show: "Next: can you replace java.lang.String with your own?"}
+  - {id: l9, scene: question, say: "Quick test: in a non-static method, what sits in slot zero? Comment your answer.",
+     show: "Quick test: in a non-static method, what sits in slot 0? Comment your answer."}
+
+fact_check:
+  - claim: "javac 17 compiles the for loop in samples/Loop.java to iload_2, iconst_3, if_icmpge 19, the body, iinc 2, 1 and goto 4: a compare and a jump back, no loop instruction"
+    source: "derived from samples/Loop.java with javac 17.0.18 and javap -c"
+  - claim: "The JVM instruction set has no loop instruction; control transfer is done with conditional branches (if_icmpge and the rest), switches and unconditional branches (goto)"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html (2.11.7 Control Transfer Instructions)"
+  - claim: "JVM instructions take their operands from the operand stack and push their results back on it; iadd pops two ints and pushes their sum"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html (2.6.2 Operand Stacks); https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-6.html (iadd)"
+  - claim: "sum += i compiles to iload_1, iload_2, iadd, istore_1"
+    source: "derived from samples/Loop.java with javac 17.0.18 and javap -c"
+  - claim: "Instructions name local variables by slot number (iload_1 is slot 1); by default javac keeps no local variable names in the class file, only with -g (LocalVariableTable)"
+    source: "derived from samples/Loop.java: javap -l shows no LocalVariableTable without -g, and i in slot 2, sum in slot 1, args in slot 0 with -g; https://docs.oracle.com/en/java/javase/17/docs/specs/man/javac.html (-g)"
+  - claim: "A for loop and the matching while loop compile to the same bytecode: withFor() and withWhile() in samples/Loops.java hold the same 21 code bytes (03 3b 03 3c 1b 06 a2 00 0d 1a 1b 60 3b 84 01 01 a7 ff f4 1a ac)"
+    source: "derived from samples/Loops.java with javac 17.0.18 (both Code attributes are 21 bytes and identical)"
+  - claim: "In an instance (non-static) method, local variable slot 0 holds this; parameters start at slot 1"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html (2.6.1 Local Variables); answered in the pinned comment"

@@ -23,6 +23,8 @@ import { RESET_VERSIONS, Reset, resetDuration } from "./reset/Reset";
 import { FPS } from "./timeline";
 import { V1_1Cover } from "./java/v1_1/Cover";
 import { V1_1, V1_1_VERSIONS, v1_1Duration } from "./java/v1_1/Video";
+import { V1_2Cover } from "./java/v1_2/Cover";
+import { V1_2, v1_2Duration } from "./java/v1_2/Video";
 import { TypingCover } from "./typing/Cover";
 import { TYPING_VERSIONS, Typing, typingDuration } from "./typing/Typing";
 import { ViewsCover } from "./views/Cover";
@@ -95,5 +97,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Java1-1B" component={V1_1} defaultProps={{ version: "b" as const }}
                  durationInFrames={v1_1Duration(V1_1_VERSIONS.b.tl)} fps={FPS} width={1080} height={1920} />
     <Composition id="Java1-1Cover" component={V1_1Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java1-2" component={V1_2} durationInFrames={v1_2Duration} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java1-2Cover" component={V1_2Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
   </>
 );

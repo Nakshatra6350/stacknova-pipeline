@@ -22,7 +22,7 @@ projects. The Java lessons come from the owner's notes, "Java Deep Dive: Complet
 | Part | Hook | The one idea | Analogy |
 |---|---|---|---|
 | 1.1 | "Java is NOT platform independent." (or B: "Interview question: is the JVM platform independent?") | Bytecode is portable because every system has its own JVM; CAFEBABE | A book printed in one language (C) vs one text read by a local interpreter (Java) |
-| 1.2 | "Your for loop doesn't exist." | The JVM is a stack machine: no loops, no registers, only jumps and an operand stack (javap -c) | A stack of plates on a counter |
+| 1.2 | "Interview question: what does a for loop compile to? Not a loop." (cover: "Your for loop doesn't exist.") | The JVM is a stack machine: no loops, no registers, only jumps and an operand stack (javap -c); variables are numbered slots; a while loop compiles to the same bytes | A stack of plates on a counter |
 | 1.3 | "Can you replace java.lang.String with your own?" | Class loading: parent delegation, lazy loading, the verifier trusts nothing, UnsupportedClassVersionError | An office where every request goes to the senior clerk first |
 | 1.4 | "Primitives live on the stack. Half wrong." | Where variables live: stack frames per thread, objects and fields on the shared heap, StackOverflowError | A personal notepad vs the office's shared whiteboard |
 | 1.5 | "Why is your Java service slow for its first minute?" | Interpreter, C1, C2, warm-up; answers 1.1's question (compiled AND interpreted) | The interpreter who memorises the speeches they repeat |

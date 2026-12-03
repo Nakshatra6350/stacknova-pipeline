@@ -7,23 +7,12 @@ import { interpolate, useCurrentFrame } from "remotion";
 import { C, FONT } from "../../theme";
 import { Line, frames, wordAt } from "../../timeline";
 import { Arrow, Stamp, clamp, pop, ramp } from "../../ui";
-import { BRAND, Card, ClassFile, Jvm, OS, Os, Sfx, slide } from "../ui";
+import { BRAND, Big, Card, ClassFile, Jvm, OS, Os, Pill, Sfx, Window, paintJava, slide } from "../ui";
 
 type SceneProps = { line: Line };
 const at = (line: Line, word: string, nth = 1, shift = 0) => frames(wordAt(line, word, nth) + shift);
 const SYSTEMS: Os[] = ["Windows", "macOS", "Linux"];
 const JVM_X = [40, 390, 740];
-
-const Big: React.FC<{ children: React.ReactNode; size?: number; color?: string; style?: React.CSSProperties }> =
-  ({ children, size = 120, color = C.text, style }) => (
-    <div style={{ font: `800 ${size}px/1.0 "${FONT.display}"`, letterSpacing: -3, color, ...style }}>{children}</div>
-  );
-
-const Pill: React.FC<{ children: React.ReactNode; color: string; size?: number; style?: React.CSSProperties }> =
-  ({ children, color, size = 30, style }) => (
-    <span style={{ font: `800 ${size}px "${FONT.ui}"`, color: "#0a0d12", background: color, borderRadius: 999,
-                   padding: `${size * 0.3}px ${size * 0.7}px`, whiteSpace: "nowrap", ...style }}>{children}</span>
-  );
 
 /** One class file above three JVMs, joined by arrows: the picture the hook and the next line share.
  * `enter` is the frame the JVMs start sliding in (negative: already moving at frame 0). */
@@ -181,39 +170,7 @@ export const CBook: React.FC<SceneProps> = ({ line }) => {
   );
 };
 
-const JAVA_KEYWORDS = new Set(["public", "class", "static", "void", "int", "for", "new", "return"]);
-/** One line of Java in editor colours. */
-function paintJava(code: string): React.ReactNode[] {
-  const out: React.ReactNode[] = [];
-  const re = /(\/\/.*$|"[^"]*"|\b\d+\b|\b[A-Za-z_][A-Za-z0-9_]*\b|\s+|.)/g;
-  let m: RegExpExecArray | null;
-  let n = 0;
-  while ((m = re.exec(code))) {
-    const tok = m[0];
-    let color = C.text;
-    if (tok.startsWith("//")) color = C.muted;
-    else if (tok.startsWith('"')) color = C.green;
-    else if (/^\d+$/.test(tok)) color = C.purple;
-    else if (JAVA_KEYWORDS.has(tok)) color = C.pink;
-    else if (/^[A-Z]/.test(tok)) color = C.blue;
-    out.push(<span key={n++} style={{ color }}>{tok}</span>);
-  }
-  return out;
-}
-
 const HELLO = ["public class Hello {", "  public static void main(String[] args) {", '    System.out.println("Hello from the JVM");', "  }", "}"];
-
-const Window: React.FC<{ title: string; x: number; y: number; w: number; children: React.ReactNode; style?: React.CSSProperties }> =
-  ({ title, x, y, w, children, style }) => (
-    <div style={{ position: "absolute", left: x, top: y, width: w, borderRadius: 24, background: "#0d1117", border: `3px solid ${C.border}`,
-                  boxShadow: "0 30px 70px rgba(0,0,0,.6)", overflow: "hidden", ...style }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 22px", background: C.raised, borderBottom: `2px solid ${C.border}` }}>
-        {[C.red, C.amber, C.green].map((c) => <div key={c} style={{ width: 16, height: 16, borderRadius: 8, background: c }} />)}
-        <span style={{ marginLeft: 14, font: `700 24px "${FONT.mono}"`, color: C.muted }}>{title}</span>
-      </div>
-      <div style={{ padding: "16px 22px", font: `400 27px/1.5 "${FONT.mono}"`, whiteSpace: "pre" }}>{children}</div>
-    </div>
-  );
 
 export const Bytecode: React.FC<SceneProps> = ({ line }) => {
   const frame = useCurrentFrame();
