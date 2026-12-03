@@ -25,6 +25,12 @@ import { V1_1Cover } from "./java/v1_1/Cover";
 import { V1_1, V1_1_VERSIONS, v1_1Duration } from "./java/v1_1/Video";
 import { V1_2Cover } from "./java/v1_2/Cover";
 import { V1_2, v1_2Duration } from "./java/v1_2/Video";
+import { V1_3Cover } from "./java/v1_3/Cover";
+import { V1_3, v1_3Duration } from "./java/v1_3/Video";
+import { V1_4Cover } from "./java/v1_4/Cover";
+import { V1_4, v1_4Duration } from "./java/v1_4/Video";
+import { V1_5Cover } from "./java/v1_5/Cover";
+import { V1_5, v1_5Duration } from "./java/v1_5/Video";
 import { TypingCover } from "./typing/Cover";
 import { TYPING_VERSIONS, Typing, typingDuration } from "./typing/Typing";
 import { ViewsCover } from "./views/Cover";
@@ -99,5 +105,11 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Java1-1Cover" component={V1_1Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
     <Composition id="Java1-2" component={V1_2} durationInFrames={v1_2Duration} fps={FPS} width={1080} height={1920} />
     <Composition id="Java1-2Cover" component={V1_2Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java1-3" component={V1_3} durationInFrames={v1_3Duration} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java1-3Cover" component={V1_3Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java1-4" component={V1_4} durationInFrames={v1_4Duration} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java1-4Cover" component={V1_4Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java1-5" component={V1_5} durationInFrames={v1_5Duration} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java1-5Cover" component={V1_5Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
   </>
 );

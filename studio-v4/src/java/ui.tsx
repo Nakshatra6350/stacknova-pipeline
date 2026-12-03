@@ -200,3 +200,25 @@ export const Window: React.FC<{ title: string; x: number; y: number; w: number; 
       <div style={{ padding: "16px 22px", font: `400 ${size}px/1.5 "${FONT.mono}"`, whiteSpace: "pre" }}>{children}</div>
     </div>
   );
+
+export type TermLine = { t: string; at: number; color?: string; typed?: boolean };
+/** A terminal: each line shows from frame `at` (a `typed` line, a command, is typed out three
+ * characters a frame), and every line keeps its height from the start, so the window never grows. */
+export const Term: React.FC<{ title: string; x: number; y: number; w: number; size?: number; lines: TermLine[];
+                              style?: React.CSSProperties }> =
+  ({ title, x, y, w, size = 30, lines, style }) => {
+    const frame = useCurrentFrame();
+    return (
+      <Window title={title} x={x} y={y} w={w} size={size} style={style}>
+        {lines.map((l, n) => {
+          const shown = frame < l.at ? "" : l.typed ? l.t.slice(0, Math.floor((frame - l.at) * 3)) : l.t;
+          const cmd = shown.startsWith("$ ");
+          return (
+            <div key={n} style={{ color: l.color ?? C.text }}>
+              {cmd ? <><span style={{ color: C.green }}>$ </span>{shown.slice(2)}</> : shown || " "}
+            </div>
+          );
+        })}
+      </Window>
+    );
+  };

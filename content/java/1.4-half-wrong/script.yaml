@@ -1,0 +1,41 @@
+# Java Under the Hood 1.4 (Lesson 1, How Java runs): "Primitives live on the stack. Half wrong." In
+# under a minute: a local int lives in its method's stack frame, the same int as a field lives inside
+# its object on the heap, so it is where you declare it, not the type; each thread's stack is a
+# private notepad and the heap a shared whiteboard (two threads: locals exactly a million, the shared
+# field short of two million and different every run); the stack is small (StackOverflowError at about
+# 25,000 calls). Every terminal line is what JDK 17.0.18 printed for samples/. Opens on an interview
+# question, like 1.1 to 1.3, and ends on a question for the comments.
+id: 1.4-half-wrong
+lesson: 1
+part: "1.4"
+keyword: JVM
+title: "Primitives Live on the Stack? Half Wrong"
+youtube_title: "Do Java Primitives Live on the Stack? #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: where do primitives live? On the stack, is half wrong.",
+     show: "Interview question: where do primitives live? \"On the stack\" is half wrong."}
+  - {id: l2, scene: local, say: "An int inside a method lives in that method's stack frame. True."}
+  - {id: l3, scene: field, say: "But put the same int inside an object, and it lives in the object, on the heap."}
+  - {id: l4, scene: rule, say: "So it's not the type that decides. It's where you declare it."}
+  - {id: l5, scene: notepad, say: "Each thread gets its own stack, like a private notepad. The heap is the whiteboard everyone shares."}
+  - {id: l6, scene: race, say: "Two threads add one, a million times each. Each local count: exactly a million. The shared field? Short of two million, and different every run."}
+  - {id: l7, scene: overflow, say: "And the notepad is small. Endless recursion dies after about twenty-five thousand calls."}
+  - {id: l8, scene: answer, say: "So the answer: local variables live in the stack frame. Objects, and every field inside them, live on the heap."}
+  - {id: l9, scene: next, say: "Next: why is your Java service slow for its first minute?"}
+  - {id: l10, scene: question, say: "Quick test: a new int array of three, inside a method. Where do its ints live? Comment your answer."}
+
+fact_check:
+  - claim: "Local variables (primitives and references) live in the method's stack frame, one frame per call, on the thread's own JVM stack"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html (2.5.2 Java Virtual Machine Stacks, 2.6 Frames, 2.6.1 Local Variables)"
+  - claim: "Objects and arrays, with all their fields, are allocated on the heap, shared among all threads"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html (2.5.3 Heap)"
+  - claim: "Two threads each adding 1 a million times: each local count prints exactly 1000000, the shared int field prints less than 2000000 and differs per run (1033902, 1422447, 1931206, 1884637, 1987316 in five runs)"
+    source: "derived from samples/Race.java with java 17.0.18"
+  - claim: "Endless recursion with the default stack size throws StackOverflowError after about 25,000 calls (28611, 28181, 23437 in three runs of Deep.java)"
+    source: "derived from content/java/lesson-01/samples/Deep.java with java 17.0.18 (Windows x64, default -Xss); https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html (2.5.2: StackOverflowError)"
+  - claim: "The default thread stack size is about 1 MB (1024 KB on Linux and macOS x64; on Windows it depends on virtual memory, 1 MB in practice), set with -Xss"
+    source: "https://docs.oracle.com/en/java/javase/17/docs/specs/man/java.html (-Xss)"
+  - claim: "new int[3] inside a method: the array (and its three ints) is on the heap; only the reference is in the stack frame"
+    source: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-10.html (10: arrays are objects); answered in the pinned comment"
+  - claim: "Escape analysis can let the JIT avoid a heap allocation for an object that never leaves its method (not in the video; a likely comment)"
+    source: "the owner's Java Deep Dive notes, Lesson 1, Step 3 (deep cut: escape analysis)"

@@ -1,0 +1,44 @@
+# Java Under the Hood 1.5 (Lesson 1, How Java runs): "Why is your Java service slow for its first
+# minute?" In under a minute: the JVM starts by interpreting bytecode, an interpreter at a conference
+# memorises the speeches it hears again and again, the JVM counts calls and loops and JIT-compiles hot
+# methods while the code runs; one method timed in rounds of 100 calls (interpreted, then C1, then C2:
+# about 15 times faster), never faster with the JIT off; so Java is compiled AND interpreted (1.1's
+# question), and the slow start is warm-up. Ends Lesson 1: the next video opens Lesson 2. Every number
+# is what JDK 17.0.18 printed for samples/Warm.java.
+id: 1.5-warm-up
+lesson: 1
+part: "1.5"
+keyword: JVM
+title: "Why Is Java Slow for Its First Minute?"
+youtube_title: "Why Is Java Slow at Startup? JIT Warm-Up #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: why is a Java service slow for its first minute? Because your code isn't machine code yet."}
+  - {id: l2, scene: interpret, say: "At startup, the JVM interprets your bytecode, one instruction at a time. It starts instantly, but runs slow."}
+  - {id: l3, scene: speeches, say: "Like a live interpreter at a conference. But the speeches they hear again and again, they memorise."}
+  - {id: l4, scene: hot, say: "The JVM counts calls and loops, and sends hot methods to the jit compiler, while your code keeps running.",
+     show: "The JVM counts calls and loops, and sends hot methods to the JIT compiler, while your code keeps running."}
+  - {id: l5, scene: round1, say: "I timed one method, in rounds of a hundred calls. Round one: thirty microseconds a call.",
+     show: "I timed one method, in rounds of 100 calls. Round one: 30 microseconds a call."}
+  - {id: l6, scene: c1, say: "Round two: seven. C1 compiled it, quickly.",
+     show: "Round two: 7. C1 compiled it, quickly."}
+  - {id: l7, scene: c2, say: "Round eight: two. C2 compiled it again, fully optimised. Fifteen times faster.",
+     show: "Round eight: 2. C2 compiled it again, fully optimised. 15 times faster."}
+  - {id: l8, scene: xint, say: "Turn the jit off, and it never speeds up.", show: "Turn the JIT off, and it never speeds up."}
+  - {id: l9, scene: answer, say: "So, is Java compiled or interpreted? Both. And that slow first minute is called warm-up."}
+  - {id: l10, scene: next, say: "That's lesson one. Next: why does a byte go down to minus one twenty-eight, but only up to one twenty-seven?",
+     show: "That's lesson one. Next: why does a byte go down to -128, but only up to 127?"}
+  - {id: l11, scene: question, say: "Quick test: how would you hide warm-up from your users? Comment your idea."}
+
+fact_check:
+  - claim: "The JVM starts by interpreting bytecode; it counts method calls and loop iterations and compiles hot code with the JIT in background threads while the program runs (tiered: interpreter, C1, then C2)"
+    source: "the owner's Java Deep Dive notes, Lesson 1, Step 4; https://docs.oracle.com/en/java/javase/17/vm/java-hotspot-virtual-machine-performance-enhancements.html (Tiered Compilation)"
+  - claim: "Warm.work(1000) timed in rounds of 100 calls on JDK 17.0.18: round 1 30.1 us per call, round 2 7.4, round 8 1.9 (three runs: round 1 25.0 to 30.1, round 8 1.7 to 6.7, round 9 on 1.6 to 2.0); about 15 times faster"
+    source: "derived from samples/Warm.java with java 17.0.18"
+  - claim: "-XX:+PrintCompilation shows Warm::work compiled at tier 3 (C1) during round 1 and at tier 4 (C2) around round 5"
+    source: "derived from samples/Warm.java with java -XX:+PrintCompilation (tier 3 at 92 ms, tier 4 at 116 ms)"
+  - claim: "With the JIT off (-Xint) the same rounds stay at 27 to 40 us per call and never speed up"
+    source: "derived from samples/Warm.java with java -Xint"
+  - claim: "Java is both compiled (javac to bytecode, the JIT to machine code) and interpreted (the JVM's interpreter)"
+    source: "the owner's Java Deep Dive notes, Lesson 1, Step 4; answers 1.1's quick test"
+  - claim: "A byte holds -128 to 127 (two's complement)"
+    source: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html (4.2.1 Integral Types and Values); Lesson 2's first video"
