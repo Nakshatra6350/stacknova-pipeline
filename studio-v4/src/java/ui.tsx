@@ -58,10 +58,13 @@ export const WordCaptions: React.FC<{ timeline: Timeline }> = ({ timeline }) => 
   if (i < 0 || t > all[all.length - 1].e + 0.6) return null;
   const chunk = all[i];
   const enter = interpolate(t, [chunk.s - 0.04, chunk.s + 0.08], [0.88, 1], clamp);
+  // about 20 characters fit across at 78 px; a longer chunk (one long word of code) is set smaller
+  const chars = chunk.words.map((w) => w.w).join(" ").length;
+  const size = chars > 20 ? Math.max(44, Math.round((78 * 20) / chars)) : 78;
   return (
     <div style={{ position: "absolute", left: 60, right: 140, top: 1300, height: 200, display: "flex",
                   alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-      <div style={{ transform: `scale(${enter})`, font: `800 78px/1.08 "${FONT.display}"`, letterSpacing: -1,
+      <div style={{ transform: `scale(${enter})`, font: `800 ${size}px/1.08 "${FONT.display}"`, letterSpacing: -1,
                     color: C.text, textShadow: "0 6px 28px rgba(0,0,0,.9), 0 2px 0 rgba(0,0,0,.9)" }}>
         {chunk.words.map((w, n) => {
           const on = t >= w.s - 0.03 && t < w.e + 0.05;

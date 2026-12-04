@@ -1,0 +1,45 @@
+# Java Under the Hood 2.5 (Lesson 2, Data types and operators): "Why does this ternary throw a
+# NullPointerException?" 2.4 promised it, and it ends Lesson 2. In about a minute: the NPE message
+# ("Cannot invoke Integer.intValue() because cached is null"); a ternary has one type, and Integer
+# plus int makes it int; an Integer is a box around an int, and null is no box; javap -c shows the
+# hidden intValue call; the fix (Integer.valueOf on both sides); the Integer cache (127 == 127 true,
+# 128 == 128 false). Teases Lesson 3. Every output is what JDK 17.0.18 printed for samples/.
+id: 2.5-ternary-npe
+lesson: 2
+part: "2.5"
+keyword: TYPES
+title: "The Ternary That Throws a NullPointerException"
+youtube_title: "Why Does This Java Ternary Throw NullPointerException? #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: why does this line throw a NullPointerException? There's no method call in it."}
+  - {id: l2, scene: message, say: "The error: cannot invoke intValue, because cached is null. We never called intValue."}
+  - {id: l3, scene: type, say: "A ternary has one type. One side's an Integer, the other an int, so the whole thing is an int."}
+  - {id: l4, scene: box, say: "Think of Integer as a box around an int. To get the int, Java opens the box: intValue. But cached is no box at all."}
+  - {id: l5, scene: javap, say: "Java-p shows the hidden call: Integer dot intValue. You never wrote it.",
+     show: "javap shows the hidden call: Integer.intValue. You never wrote it."}
+  - {id: l6, scene: fix, say: "The fix: make both sides Integer, with Integer dot valueOf. No unboxing, no crash.",
+     show: "The fix: make both sides Integer, with Integer.valueOf. No unboxing, no crash."}
+  - {id: l7, scene: cache, say: "Bonus trap: Integer one twenty-seven, equals equals, one twenty-seven, is true. One twenty-eight is false.",
+     show: "Bonus trap: Integer 127 == 127 is true. 128 is false."}
+  - {id: l8, scene: shelf, say: "Java reuses boxes only from minus one twenty-eight to one twenty-seven. Compare wrappers with equals.",
+     show: "Java reuses boxes only from -128 to 127. Compare wrappers with equals."}
+  - {id: l9, scene: answer, say: "So: mixing Integer and int unboxes, and unboxing null throws."}
+  - {id: l10, scene: next, say: "That's lesson two. Next, lesson three: this loop over a byte never ends."}
+  - {id: l11, scene: question, say: "Quick test: Long id equals one twenty-seven L. Is id dot equals one twenty-seven, true? Comment your answer.",
+     show: "Quick test: Long id = 127L; Is id.equals(127) true? Comment your answer."}
+
+fact_check:
+  - claim: "Integer result = flag ? cached : 0; with cached == null throws NullPointerException: Cannot invoke \"java.lang.Integer.intValue()\" because \"cached\" is null (compiled with -g)"
+    source: "derived from samples/Ternary.java with javac -g and java 17.0.18"
+  - claim: "If one operand of ?: is Integer and the other int, the conditional is numeric and its type is int: the Integer is unboxed"
+    source: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html (15.25 Conditional Operator, Table 15.25-A)"
+  - claim: "javap -c shows the hidden calls: invokevirtual Integer.intValue, then invokestatic Integer.valueOf to box the result"
+    source: "derived from samples/Ternary.java with javap -c"
+  - claim: "With Integer.valueOf(0) on the other side, the result is null and nothing throws"
+    source: "derived from samples/Fixed.java with java 17.0.18"
+  - claim: "Integer a = 127, b = 127; a == b is true; with 128 it is false; equals is true"
+    source: "derived from samples/Cache.java; https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Integer.html#valueOf(int) (always caches -128 to 127)"
+  - claim: "Long id = 127L; id.equals(127) is false: 127 boxes to an Integer, and Long.equals needs a Long"
+    source: "derived from samples/Cache.java (answered in the pinned comment)"
+  - claim: "for (byte b = 0; b < 200; b++) never ends: b wraps from 127 to -128 (Lesson 3)"
+    source: "the owner's Java Deep Dive notes, Lesson 3 (interview question 1); follows from 2.1's b++ test"

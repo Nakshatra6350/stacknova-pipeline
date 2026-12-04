@@ -1,0 +1,241 @@
+# The free notes for Java Under the Hood, Lesson 2: Data types and operators (keyword TYPES), sent by
+# hand to everyone who follows and comments TYPES. Built by studio/scripts/pack.py content/java/lesson-02
+# into out/release/packs/. Drawn from the owner's "Java Deep Dive" notes, Lesson 2; every output shown
+# is real, from JDK 17.0.18 (HotSpot) on Windows, 4 Dec 2026 (samples/Check.java, Money.java,
+# Promote.java, Ternary.java). One change from the notes: 19.99 * 3 == 59.97 is true on JDK 17, so the
+# money page uses 4.35 * 100 and ten times 0.10, which really do break.
+keyword: TYPES
+file: stacknova-java-lesson-02-data-types
+lang: java
+kicker: "JAVA UNDER THE HOOD · FREE NOTES · LESSON 2"
+title: Data Types and Operators
+subtitle: Why a byte stops at 127, why integers wrap without a word, why 0.1 + 0.2 isn't 0.3, and the operators and wrappers that trip people up in interviews.
+versions: "Every output in these notes is real: JDK 17.0.18 (HotSpot) on a Windows laptop, 4 Dec 2026."
+inside:
+  - "Part 1 · Integers: the eight primitives, two's complement, overflow, conversions"
+  - "Part 2 · Decimals and operators: floating point, money, division, bits, wrappers"
+  - "Part 3 · Interview kit: 10 questions, predict the output, a cheat sheet"
+
+sections:
+  - kind: table
+    title: The eight primitives
+    lead: "Every value in Java is one of these, or a reference to an object."
+    columns: [TYPE, SIZE, RANGE]
+    widths: "22mm 20mm 1fr"
+    rows:
+      - ["byte", "8 bits", "-128 to 127"]
+      - ["short", "16 bits", "-32,768 to 32,767"]
+      - ["int", "32 bits", "-2,147,483,648 to 2,147,483,647"]
+      - ["long", "64 bits", "about ±9.2 × 10¹⁸"]
+      - ["float", "32 bits", "about 6 to 7 significant digits"]
+      - ["double", "64 bits", "about 15 to 16 significant digits"]
+      - ["char", "16 bits", "0 to 65,535: the only unsigned type"]
+      - ["boolean", "not fixed", "true or false"]
+    after:
+      - bullets:
+          - "**Same size on every machine.** In C an int can be 16 or 32 bits; in Java it's always 32. Part of write once, run anywhere."
+          - "**boolean has no official size.** There are no boolean bytecode instructions: HotSpot treats a boolean local as an int and stores a boolean[] as one byte per element."
+          - "**A char is a UTF-16 code unit, not a character.** An emoji needs two (a surrogate pair), so an emoji's String has length() 2."
+          - "**byte, short, int and long** are stored in two's complement; **float and double** in IEEE 754."
+
+  - kind: text
+    title: Two's complement and overflow
+    lead: "To negate a number: flip every bit, then add 1. The leftmost bit ends up working as the sign, and one adding circuit handles positives and negatives alike."
+    blocks:
+      - code: |
+          5          0000 0101
+          flip       1111 1010
+          + 1        1111 1011    = -5
+          5 + (-5)   1 0000 0000  the 9th bit falls off: 0
+      - callout: "8 bits make 256 patterns. Zero uses up one of the 128 that start with 0, leaving 1 to 127. All 128 that start with 1 are negative: -1 down to -128. (Not \"one bit is the sign\": that format would give -127 to +127.)"
+        label: WHY -128 BUT ONLY +127
+        tone: ok
+      - p: "**Overflow wraps without a word.** Past the maximum, an integer wraps to the minimum:"
+      - code: |
+          Integer.MAX_VALUE + 1         -2147483648
+          Math.abs(Integer.MIN_VALUE)   -2147483648
+          1000 * 1000 * 1000 * 10       1410065408
+          1000L * 1000 * 1000 * 10      10000000000
+      - bullets:
+          - "**The product overflows in int before it's widened to long.** Make the first number a long: 1000L."
+          - "**In December 2014, Gangnam Style passed 2,147,483,647 views:** the most an int can count. YouTube's counter was already 64-bit."
+          - "**int mid = (low + high) / 2; overflows** for huge arrays: the JDK's Arrays.binarySearch had this bug for about nine years, until 2006. Use (low + high) >>> 1."
+          - "**Math.addExact throws** ArithmeticException: integer overflow. And check before adding: a + b > Integer.MAX_VALUE is never true."
+
+  - kind: table
+    title: Conversions
+    lead: "**Widening** (byte → short → int → long → float → double, and char → int) is automatic. **Narrowing** needs a cast, and keeps only what fits."
+    columns: [EXPRESSION, RESULT]
+    widths: "1fr 1fr"
+    rows:
+      - ["(byte) 200", {t: "-56: only the low 8 bits are kept", tone: bad}]
+      - ["(byte) 300", {t: "44", tone: bad}]
+      - ["(int) (char) -1", "65535"]
+      - ["(int) 3.99 and (int) -3.99", "3 and -3: truncated toward zero"]
+      - ["(int) 3.0e10", "2147483647: too large, so it clamps"]
+      - ["(int) Double.NaN", "0"]
+      - ["(float) 16_777_217", {t: "1.6777216E7: a digit is lost", tone: bad}]
+      - ["(float) 123_456_789L", {t: "123456792", tone: bad}]
+    after:
+      - callout: "long → float counts as widening, yet loses digits. A float keeps 24 bits of precision, so above 2²⁴ (16,777,216) it can't hold every whole number. It's widening because the range always fits: the size survives, the exact digits don't."
+        label: INTERVIEW TRAP
+        tone: bad
+      - p: "float f = 1.1; doesn't compile: 1.1 is a double, and Java won't silently squeeze it into a float. Write 1.1f."
+
+  - kind: text
+    title: Why b = b + 1 doesn't compile
+    lead: "Before any arithmetic, byte, short and char become int. If either side is a long, the result is a long; float gives float; double gives double."
+    blocks:
+      - from: samples/Promote.java
+        lines: [4, 6]
+      - code: |
+          Promote.java:5: error: incompatible types:
+              possible lossy conversion from int to byte
+      - p: "b + 1 is an int, and an int doesn't fit in a byte without a cast. But **b += 1 compiles**: a compound assignment (+=, -=, *= …) includes a hidden cast back to the left side's type. Convenient, and dangerous: byte b = 10; b += 300; leaves b at 54, with no warning."
+      - p: "**Why int is the smallest arithmetic type:** each bytecode opcode is one byte, so the JVM has room for at most 256 instructions. Separate add, subtract, multiply and compare for byte, short and char would eat that budget. And CPUs work in 32 and 64 bits anyway."
+      - p: "**And why does byte b = 10; work?** A constant int that fits can be stored in a byte, short or char without a cast."
+
+  - kind: table
+    title: Division, remainders, infinity and bits
+    columns: [EXPRESSION, RESULT]
+    widths: "1fr 1fr"
+    rows:
+      - ["7 / 2 and -7 / 2", "3 and -3: truncates toward zero"]
+      - ["-7 % 2 and 7 % -2", "-1 and 1: the sign follows the left side"]
+      - ["1 / 0 (integers)", {t: "ArithmeticException: / by zero", tone: bad}]
+      - ["1.0 / 0 and 0.0 / 0", "Infinity and NaN"]
+      - ["Double.NaN == Double.NaN", {t: "false: use Double.isNaN(x)", tone: bad}]
+      - ["6 & 3, 6 | 3, 6 ^ 3, ~0", "2, 7, 5, -1"]
+      - ["-8 >> 1 and -8 >>> 1", "-4 (keeps the sign) and 2147483644 (fills zeros)"]
+      - ["1 << 32 and 1L << 32", {t: "1 and 4294967296", tone: bad}]
+    after:
+      - bullets:
+          - "**n % 2 == 1 misses negative odd numbers:** -3 % 2 is -1. Use n % 2 != 0."
+          - "**Only the low 5 bits of an int's shift distance count** (6 for a long). So 1 << 32 is 1, and 1L << 64 is 1, while 1L << 63 is negative. Guard any 1L << attempt in retry back-off code."
+          - "**Uses:** flags (READ = 1, WRITE = 2, EXEC = 4; perms & WRITE), a power-of-two check ((n & (n - 1)) == 0), and HashMap's bucket index, hash & (capacity - 1) (Lesson 11)."
+          - "**&& vs &:** name != null && name.length() > 3 is safe; with &, both sides always run, so a null name throws."
+
+  - kind: text
+    title: Why 0.1 + 0.2 isn't 0.3
+    lead: "A double is scientific notation in base 2: a sign, an exponent and a fraction (IEEE 754). Just as 1/3 never ends in decimal, 0.1 never ends in binary: 0.000110011001100…"
+    blocks:
+      - code: |
+          0.1 + 0.2                0.30000000000000004
+          0.1 + 0.2 == 0.3         false
+          new BigDecimal(0.1)      0.1000000000000000055511151231257827021181583404541015625
+      - p: "Compare decimals with a tolerance: Math.abs(a - b) < 1e-9. And 0.1f == 0.1 is false: the float widens to a different double."
+      - p: "**Money in a double breaks quietly.** Two real cases:"
+      - code: |
+          (int) (4.35 * 100)       434      $4.35 becomes 434 cents
+          4.35 * 100               434.99999999999994
+          ten times 0.10           0.9999999999999999
+          ten times 0.10 == 1.0    false
+      - p: "**Two correct ways.** A **BigDecimal made from a String**: new BigDecimal(\"0.10\") ten times is exactly 1.00, with an explicit RoundingMode for division and tax. Or a **long in the smallest unit**: 10 cents ten times is 100. Payment APIs like Stripe and Razorpay use the second. In SQL the rule is the same: DECIMAL(10,2), never FLOAT or DOUBLE."
+      - bullets:
+          - "**new BigDecimal(0.1) keeps the double's error,** as shown above. Use BigDecimal.valueOf(0.1) or new BigDecimal(\"0.1\")."
+          - "**new BigDecimal(\"2.0\").equals(new BigDecimal(\"2.00\")) is false:** equals compares the scale too. Use compareTo(...) == 0."
+          - "**Pick a rounding policy, not just a type.** A loan schedule in double ended with a balance of 1.95E-9, so if (balance == 0) never closed the loan."
+
+  - kind: text
+    title: Wrappers, the cache and a sneaky NPE
+    lead: "Integer boxed = 42; compiles to Integer.valueOf(42), and int raw = boxed; to boxed.intValue(). So unboxing a null throws."
+    blocks:
+      - from: samples/Ternary.java
+        lines: [4, 7]
+      - code: |
+          Exception in thread "main" java.lang.NullPointerException:
+          Cannot invoke "java.lang.Integer.intValue()"
+          because "cached" is null
+      - p: "**No method call in sight, so why?** One branch is an Integer and the other an int, so the whole expression's type is int. Java calls cached.intValue() to get it, before boxing the result back. Fix: make both sides Integer, with Integer.valueOf(0)."
+      - code: |
+          Integer a = 127, b = 127;  a == b     true
+          Integer a = 128, b = 128;  a == b     false
+          a.equals(b)                           true
+          Long id = 127L;  id.equals(127)       false
+      - p: "Integer, Long, Short and Byte reuse objects from -128 to 127; Character from 0 to 127; Float and Double cache nothing. Outside the cache, == compares two different objects. **Always compare wrappers with equals.** And equals checks the type too: 127 boxes to an Integer, which is never equal to a Long."
+
+  - kind: qa
+    title: 10 interview questions
+    items:
+      - q: "Why does a byte go from -128 to 127?"
+        a: "256 patterns in two's complement: zero takes one of the 128 non-negative ones, so there's room for -128 but not +128."
+      - q: "What is Integer.MAX_VALUE + 1?"
+        a: "Integer.MIN_VALUE, -2147483648. Integers wrap silently; Math.addExact throws instead."
+      - q: "byte b = 10; b = b + 1; or b += 1?"
+        a: "The first doesn't compile (b + 1 is an int); the second does, because += casts back to byte."
+      - q: "long x = 1000 * 1000 * 1000 * 10; what is x?"
+        a: "1410065408. The multiplication overflows in int before widening. Write 1000L."
+      - q: "How can long → float lose data if it's widening?"
+        a: "The range always fits; the 24 bits of precision don't."
+      - q: "Is 0.1 + 0.2 == 0.3?"
+        a: "false: 0.1 has no exact binary form, so the sum is 0.30000000000000004."
+      - q: "How should you store money?"
+        a: "BigDecimal made from a String, with a rounding policy, or a long in cents. Never a double."
+      - q: "int i = 5; i = i++; what is i?"
+        a: "5. i++ hands back the old value, and the assignment writes it over the increment."
+      - q: "Why can Integer r = flag ? cached : 0; throw an NPE?"
+        a: "Mixing Integer and int makes the type int, so a null cached is unboxed."
+      - q: "Why is Integer 127 == 127 true but 128 == 128 false?"
+        a: "Integer.valueOf caches -128 to 127. Compare wrappers with equals."
+
+  - kind: table
+    title: Predict the output
+    lead: "Cover the right side and try each one. Every answer is real JDK 17 output."
+    columns: [CODE, OUTPUT]
+    widths: "1fr 1fr"
+    rows:
+      - ["(byte) 130", "-126"]
+      - ["(int) 'A' + 1", "66"]
+      - ["(char) ('A' + 1)", "B"]
+      - ["5 / 2 * 2.0", "4.0"]
+      - ["5 / 2.0 * 2", "5.0"]
+      - ["-9 % 4", "-1"]
+      - ["Integer.MIN_VALUE == -Integer.MIN_VALUE", "true"]
+      - ["Integer.toBinaryString(-1)", "32 ones"]
+      - ["-16 >> 2 and -16 >>> 28", "-4 and 15"]
+      - ["1 << 33", "2"]
+      - ["short s = 10; s *= 1000;", "10000"]
+      - ["long big = Integer.MAX_VALUE + 1;", "-2147483648"]
+    after:
+      - p: "**The mistakes people make:**"
+      - bullets:
+          - "Checking a range after the overflow already happened."
+          - "Confusing range with precision in long → float."
+          - "Storing money in a double, then rounding wherever it happens to round."
+          - "Comparing wrappers with ==."
+          - "Trusting 1 << (attempt - 1) for large attempts."
+
+  - kind: table
+    title: The one-page cheat sheet
+    lead: "Screenshot this one."
+    columns: [TOPIC, REMEMBER]
+    widths: "30mm 1fr"
+    rows:
+      - ["Integers", "Two's complement: byte -128 to 127"]
+      - ["Overflow", "Wraps silently; Math.addExact throws"]
+      - ["Widening", "Automatic; long → float loses digits"]
+      - ["Narrowing", "Needs a cast; keeps the low bits"]
+      - ["Promotion", "byte, short, char → int before math"]
+      - ["+=", "Has a hidden cast"]
+      - ["Division", "Truncates toward zero; % takes the left sign"]
+      - ["Shifts", "Distance masked: 5 bits for int, 6 for long"]
+      - ["Decimals", "0.1 + 0.2 = 0.30000000000000004"]
+      - ["Money", "BigDecimal from a String, or long cents"]
+      - ["Wrappers", "Cache -128 to 127; compare with equals"]
+
+end:
+  video: "Java Under the Hood, Lesson 2: Data types and operators, on Instagram @stacknova.dev and YouTube @StackNovaDev."
+  next: "These are the notes for Lesson 2. Next is Lesson 3, control flow. Follow, and comment the keyword on Lesson 3's videos to get its notes."
+  more: "Run every line yourself: one file with System.out.println for each expression teaches more than a page of rules. That's how these notes were checked."
+
+sources_lead: Every claim in these notes comes from one of these, or from the outputs in them (JDK 17.0.18, 4 Dec 2026).
+extra_sources:
+  - {title: "The Java Language Specification, Java SE 17 — Chapter 4: Types, Values, and Variables (primitive ranges, integer overflow, IEEE 754)", url: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html"}
+  - {title: "The Java Language Specification, Java SE 17 — Chapter 5: Conversions and Contexts (widening, narrowing, boxing, numeric promotion)", url: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html"}
+  - {title: "The Java Language Specification, Java SE 17 — Chapter 15: Expressions (division, remainder, shifts, compound assignment, the conditional operator)", url: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html"}
+  - {title: "The Java Virtual Machine Specification, Java SE 17 — 2.3.4 The boolean Type and 2.11.1 Types and the Java Virtual Machine (one-byte opcodes)", url: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html"}
+  - {title: "Integer.valueOf (the -128 to 127 cache), JDK 17 API", url: "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Integer.html#valueOf(int)"}
+  - {title: "BigDecimal (equals compares scale; the double constructor), JDK 17 API", url: "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/math/BigDecimal.html"}
+  - {title: "Joshua Bloch, \"Extra, Extra - Read All About It: Nearly All Binary Searches and Mergesorts are Broken\", Google Research blog, June 2006", url: "https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/"}
+  - {title: "\"How Gangnam Style broke YouTube's view counter\", CBS News, December 2014 (and YouTube's later note that the counter was already 64-bit)", url: "https://www.cbsnews.com/news/how-gangnam-style-broke-youtubes-view-counter/"}
+  - {title: "Guinness World Records — First YouTube video to require a 64-bit counter", url: "https://guinnessworldrecords.com/world-records/381953-first-youtube-video-to-require-a-64-bit-counter"}

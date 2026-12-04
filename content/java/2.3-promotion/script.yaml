@@ -1,0 +1,48 @@
+# Java Under the Hood 2.3 (Lesson 2, Data types and operators): "byte b = 10; b = b + 1; doesn't
+# compile. Why?" 2.2 promised it. In under a minute: javac's "possible lossy conversion from int to
+# byte"; numeric promotion (byte, short and char become int before any math); why (one-byte opcodes,
+# room for 256: there's an iadd but no byte add); a café with only large cups; b += 1 compiles because
+# += hides a cast, and javap -c shows it (i2b); c += 300 gives 54 with no error. Every output is what
+# JDK 17.0.18 printed for samples/Promote.java and samples/Compound.java.
+id: 2.3-promotion
+lesson: 2
+part: "2.3"
+keyword: TYPES
+title: "Why b = b + 1 Doesn't Compile"
+youtube_title: "Why Doesn't b = b + 1 Compile in Java? #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: byte b equals ten, b equals b plus one. Why doesn't that compile?",
+     show: "Interview question: byte b = 10; b = b + 1; Why doesn't that compile?"}
+  - {id: l2, scene: error, say: "Java-c says: possible lossy conversion from int to byte. But we never wrote an int.",
+     show: "javac says: possible lossy conversion from int to byte. But we never wrote an int."}
+  - {id: l3, scene: promote, say: "Before any math, Java turns byte, short and char into int. So b plus one is an int.",
+     show: "Before any math, Java turns byte, short and char into int. So b + 1 is an int."}
+  - {id: l4, scene: why, say: "Why? Every JVM instruction is one byte: room for only two hundred fifty-six. There's an int add, but no byte add.",
+     show: "Why? Every JVM instruction is one byte: room for only 256. There's an iadd, but no byte add."}
+  - {id: l5, scene: cups, say: "Like a café with only large cups. Order a small, and it still comes in a large one."}
+  - {id: l6, scene: compound, say: "So why does b plus equals one compile? Plus equals hides a cast back to byte. Java-p shows it: i two b.",
+     show: "So why does b += 1 compile? += hides a cast back to byte. javap shows it: i2b."}
+  - {id: l7, scene: danger, say: "Handy, and dangerous: c plus equals three hundred gives you fifty-four. No error.",
+     show: "Handy, and dangerous: c += 300 gives you 54. No error."}
+  - {id: l8, scene: answer, say: "So the answer: b plus one is an int. Plus equals compiles, because it casts back, silently.",
+     show: "So the answer: b + 1 is an int. += compiles, because it casts back, silently."}
+  - {id: l9, scene: next, say: "Next: zero point one plus zero point two isn't zero point three. In every language.",
+     show: "Next: 0.1 + 0.2 isn't 0.3. In every language."}
+  - {id: l10, scene: question, say: "Quick test: what does print, A in single quotes, plus one, print? Comment your answer.",
+     show: "Quick test: what does System.out.println('A' + 1) print? Comment your answer."}
+
+fact_check:
+  - claim: "byte b = 10; b = b + 1; fails: error: incompatible types: possible lossy conversion from int to byte"
+    source: "derived from samples/Promote.java with javac 17.0.18"
+  - claim: "Before arithmetic, byte, short and char operands are promoted to int (binary numeric promotion)"
+    source: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html (5.6 Numeric Contexts)"
+  - claim: "JVM opcodes are one byte, so there are at most 256; there are no byte, short or char arithmetic instructions: they are done as int (iadd)"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html (2.11 Instruction Set Summary, 2.11.1 Types and the Java Virtual Machine)"
+  - claim: "A compound assignment E1 op= E2 is equivalent to E1 = (T) ((E1) op (E2)): it includes a cast to the left side's type"
+    source: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html (15.26.2 Compound Assignment Operators)"
+  - claim: "javap -c shows b += 1 as iload_1, iconst_1, iadd, i2b, istore_1"
+    source: "derived from samples/Compound.java with javac 17.0.18 and javap -c"
+  - claim: "byte c = 10; c += 300; leaves c at 54 with no error"
+    source: "derived from samples/Compound.java with java 17.0.18"
+  - claim: "System.out.println('A' + 1) prints 66 ('A' is 65; char is promoted to int)"
+    source: "derived from samples/Compound.java with java 17.0.18 (answered in the pinned comment)"

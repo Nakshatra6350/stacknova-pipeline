@@ -31,6 +31,16 @@ import { V1_4Cover } from "./java/v1_4/Cover";
 import { V1_4, v1_4Duration } from "./java/v1_4/Video";
 import { V1_5Cover } from "./java/v1_5/Cover";
 import { V1_5, v1_5Duration } from "./java/v1_5/Video";
+import { V2_1Cover } from "./java/v2_1/Cover";
+import { V2_1, v2_1Duration } from "./java/v2_1/Video";
+import { V2_2Cover } from "./java/v2_2/Cover";
+import { V2_2, v2_2Duration } from "./java/v2_2/Video";
+import { V2_3Cover } from "./java/v2_3/Cover";
+import { V2_3, v2_3Duration } from "./java/v2_3/Video";
+import { V2_4Cover } from "./java/v2_4/Cover";
+import { V2_4, v2_4Duration } from "./java/v2_4/Video";
+import { V2_5Cover } from "./java/v2_5/Cover";
+import { V2_5, v2_5Duration } from "./java/v2_5/Video";
 import { TypingCover } from "./typing/Cover";
 import { TYPING_VERSIONS, Typing, typingDuration } from "./typing/Typing";
 import { ViewsCover } from "./views/Cover";
@@ -111,5 +121,15 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Java1-4Cover" component={V1_4Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
     <Composition id="Java1-5" component={V1_5} durationInFrames={v1_5Duration} fps={FPS} width={1080} height={1920} />
     <Composition id="Java1-5Cover" component={V1_5Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java2-1" component={V2_1} durationInFrames={v2_1Duration} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java2-1Cover" component={V2_1Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java2-2" component={V2_2} durationInFrames={v2_2Duration} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java2-2Cover" component={V2_2Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java2-3" component={V2_3} durationInFrames={v2_3Duration} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java2-3Cover" component={V2_3Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java2-4" component={V2_4} durationInFrames={v2_4Duration} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java2-4Cover" component={V2_4Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java2-5" component={V2_5} durationInFrames={v2_5Duration} fps={FPS} width={1080} height={1920} />
+    <Composition id="Java2-5Cover" component={V2_5Cover} durationInFrames={1} fps={FPS} width={1080} height={1920} />
   </>
 );

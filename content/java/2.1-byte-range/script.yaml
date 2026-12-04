@@ -1,0 +1,42 @@
+# Java Under the Hood 2.1 (Lesson 2, Data types and operators): "Why does a byte go down to -128,
+# but only up to 127?" It answers the question 1.5 ended on. In under a minute: "one bit is the sign"
+# is the wrong reason (that gives two zeros); two's complement is a car's odometer rolled back from
+# zero; 256 patterns, the 128 starting with 1 all negative, zero taking a non-negative one; the same
+# adder for negatives (5 + -5, the 9th bit falls off). Every bit pattern is what JDK 17.0.18 printed
+# for samples/Bytes.java. Opens on an interview question, like Lesson 1, and ends on a question.
+id: 2.1-byte-range
+lesson: 2
+part: "2.1"
+keyword: TYPES
+title: "Why a Byte Stops at 127"
+youtube_title: "Why Does a Java Byte Go From -128 to 127? #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: why does a byte go down to minus one twenty-eight, but only up to one twenty-seven?",
+     show: "Interview question: why does a byte go down to -128, but only up to 127?"}
+  - {id: l2, scene: wrong, say: "Most people say: one bit is the sign. Wrong reason. That would give you two zeros.",
+     show: "Most people say: \"one bit is the sign.\" Wrong reason. That would give you two zeros."}
+  - {id: l3, scene: odometer, say: "Java uses two's complement. Think of a car's odometer: roll it back one from zero, and it shows all nines."}
+  - {id: l4, scene: binary, say: "In binary, zero minus one is eight ones. That's minus one.",
+     show: "In binary, zero minus one is eight ones. That's -1."}
+  - {id: l5, scene: wheel, say: "Eight bits make two hundred fifty-six patterns. The half starting with a one are all negative, down to minus one twenty-eight. Zero takes a spot in the other half, so the top is one twenty-seven.",
+     show: "Eight bits make 256 patterns. The half starting with a 1 are all negative, down to -128. Zero takes a spot in the other half, so the top is 127."}
+  - {id: l6, scene: adder, say: "The payoff: five plus minus five uses the same adder. The ninth bit falls off. Zero.",
+     show: "The payoff: 5 + (-5) uses the same adder. The ninth bit falls off. Zero."}
+  - {id: l7, scene: answer, say: "So the answer: two's complement has only one zero, and it uses up a slot on the non-negative side."}
+  - {id: l8, scene: next, say: "Next: one music video got more views than a Java int can count."}
+  - {id: l9, scene: question, say: "Quick test: byte b equals one twenty-seven. b plus plus. What's b now? Comment your answer.",
+     show: "Quick test: byte b = 127; b++; What's b now? Comment your answer."}
+
+fact_check:
+  - claim: "A byte holds -128 to 127 and is stored in two's complement"
+    source: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html (4.2, 4.2.1); derived from samples/Bytes.java (byte range: -128 to 127)"
+  - claim: "Sign and magnitude would give -127 to +127 with two zeros (+0 and -0)"
+    source: "the owner's Java Deep Dive notes, Lesson 2 (common mistakes); arithmetic: 1 sign bit + 7 magnitude bits"
+  - claim: "In 8 bits, -1 is 1111 1111, -5 is 1111 1011, -128 is 1000 0000, 127 is 0111 1111"
+    source: "derived from samples/Bytes.java with java 17.0.18"
+  - claim: "5 + (-5) in 8 bits: the carry out of the 8th bit is dropped, leaving 0000 0000"
+    source: "derived from samples/Bytes.java: (byte) (5 + -5) prints 0, bits 0000 0000"
+  - claim: "byte b = 127; b++; leaves b at -128 (the increment wraps)"
+    source: "derived from samples/Bytes.java with java 17.0.18; answered in the pinned comment; overflow is 2.2"
+  - claim: "Gangnam Style passed 2,147,483,647 views on YouTube in December 2014, the largest int (YouTube said the counter was already 64-bit)"
+    source: "https://www.cbsnews.com/news/how-gangnam-style-broke-youtubes-view-counter/ ; https://guinnessworldrecords.com/world-records/381953-first-youtube-video-to-require-a-64-bit-counter"

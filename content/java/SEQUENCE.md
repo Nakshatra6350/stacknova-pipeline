@@ -27,9 +27,22 @@ projects. The Java lessons come from the owner's notes, "Java Deep Dive: Complet
 | 1.4 | "Interview question: where do primitives live? \"On the stack\" is half wrong." | Where variables live: locals in the stack frame, fields inside their object on the heap; two threads (locals exactly 1,000,000, the shared field short of 2,000,000); StackOverflowError at about 25,000 calls | A personal notepad vs the office's shared whiteboard |
 | 1.5 | "Interview question: why is a Java service slow for its first minute? Because your code isn't machine code yet." | Interpreter, C1, C2, warm-up, measured (30.1, 7.4, 1.9 us per call; -Xint never faster); answers 1.1's question (compiled AND interpreted); teases Lesson 2 | The interpreter who memorises the speeches they repeat |
 
-## Lesson 2: Data types and operators (not planned yet)
+## Lesson 2: Data types and operators (keyword TYPES)
 
-1.5 ends on Lesson 2's first question, so 2.1 should answer it: "Why does a byte go down to -128, but
-only up to 127?" (two's complement). The notes' other hooks: overflow ("YouTube's view counter broke
-because of one number"), promotion (b = b + 1 doesn't compile, b += 1 does), floating point
-(0.1 + 0.2 isn't 0.3) and wrappers (a ternary that throws NullPointerException).
+Notes PDF: `content/java/lesson-02/pack.yaml` (13 pages). One correction to the owner's notes: 19.99 * 3 == 59.97
+is true on JDK 17, so the money examples are (int) (4.35 * 100) = 434 and ten times 0.10 = 0.9999999999999999.
+
+| Part | Hook | The one idea | Analogy |
+|---|---|---|---|
+| 2.1 | "Interview question: why does a byte go down to -128, but only up to 127?" | Two's complement: "one bit is the sign" would give two zeros; 256 patterns, zero takes a non-negative one; one adder for negatives | A car's odometer rolled back from 00000 to 99999 |
+| 2.2 | "Interview question: what's Integer.MAX_VALUE + 1? An error? No." | Overflow wraps silently; Gangnam Style passed 2,147,483,647 views (YouTube was already 64-bit); the JDK's binary search bug ((low + high) / 2 = -397483648) and its fix; 1000 * 1000 * 1000 * 10 overflows before it's a long; Math.addExact | 2.1's wheel, one step past the top |
+| 2.3 | "Interview question: byte b = 10; b = b + 1; Why doesn't that compile?" | Numeric promotion to int (one-byte opcodes: iadd, no byte add); += hides a cast (javap -c shows i2b); c += 300 is 54 | A café with only large cups |
+| 2.4 | "Interview question: why isn't 0.1 + 0.2 = 0.3? In every language." | 0.1 repeats in binary and a double rounds it (new BigDecimal(0.1)); money breaks ((int) (4.35 * 100) = 434); BigDecimal from a String, or long cents | One third in decimal, 0.333 forever |
+| 2.5 | "Interview question: why does this line throw a NullPointerException? There's no method call in it." | A ternary has one type: Integer + int → int, so cached.intValue() (javap shows it) throws on null; fix with Integer.valueOf; the -128..127 cache | A box around a value: null is no box |
+
+## Lesson 3: Control flow (not planned yet)
+
+2.5 ends on Lesson 3's first question: "This loop over a byte never ends" (for (byte b = 0; b < 200; b++)). The
+notes' other hooks: "Java has no if statement at the bytecode level" (if_icmple, reversed), "Adding one case can change how
+your switch runs" (tableswitch vs lookupswitch), "\"Aa\" and \"BB\" have the same hash code" (String switch) and "How do you
+compile a loop that's already running?" (OSR).

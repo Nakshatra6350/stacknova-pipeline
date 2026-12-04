@@ -1,0 +1,48 @@
+# Java Under the Hood 2.4 (Lesson 2, Data types and operators): "Why isn't 0.1 + 0.2 equal to 0.3?"
+# 2.3 promised it. In under a minute: 0.30000000000000004 in Java, Python and JavaScript; one third in
+# decimal never ends, and 0.1 in binary never ends either (1001 repeating, rounded into 52 bits); what
+# the double called 0.1 really holds (new BigDecimal(0.1)); money breaks quietly ((int) (4.35 * 100) is
+# 434, ten times 0.10 is 0.9999999999999999); the fix (BigDecimal from a String, or cents in a long).
+# Every output is what JDK 17.0.18 printed for samples/Decimals.java and samples/Money.java (and
+# python and node for the same sum).
+id: 2.4-floating-point
+lesson: 2
+part: "2.4"
+keyword: TYPES
+title: "Why 0.1 + 0.2 Isn't 0.3"
+youtube_title: "Why Is 0.1 + 0.2 Not 0.3 in Java? #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: why isn't zero point one plus zero point two, zero point three? In every language.",
+     show: "Interview question: why isn't 0.1 + 0.2 = 0.3? In every language."}
+  - {id: l2, scene: output, say: "Java, Python, JavaScript: all print zero point three, fifteen zeros, and a four.",
+     show: "Java, Python, JavaScript: all print 0.3, fifteen zeros, and a 4."}
+  - {id: l3, scene: third, say: "Try writing one third in decimal. Zero point three three three, forever. You have to stop somewhere.",
+     show: "Try writing one third in decimal. 0.333, forever. You have to stop somewhere."}
+  - {id: l4, scene: binary, say: "Zero point one in binary is the same: it repeats forever. A double keeps fifty-two bits, and rounds the rest.",
+     show: "0.1 in binary is the same: it repeats forever. A double keeps 52 bits, and rounds the rest."}
+  - {id: l5, scene: exact, say: "So the double you call zero point one is really this."}
+  - {id: l6, scene: cents, say: "Now put money in it. Four thirty-five times a hundred, as an int: four hundred thirty-four cents.",
+     show: "Now put money in it. $4.35 × 100, as an int: 434 cents."}
+  - {id: l7, scene: dimes, say: "Add ten cents, ten times. Not a dollar.", show: "Add 10 cents, ten times. Not a dollar."}
+  - {id: l8, scene: fix, say: "The fix: a BigDecimal made from a String. Or count cents in a long."}
+  - {id: l9, scene: answer, say: "So the answer: zero point one has no exact binary form. Never store money in a double.",
+     show: "So the answer: 0.1 has no exact binary form. Never store money in a double."}
+  - {id: l10, scene: next, say: "Next: a ternary that throws a NullPointerException, with no method call in sight."}
+  - {id: l11, scene: question, say: "Quick test: is zero point five plus zero point two five equal to zero point seven five? Comment yes or no.",
+     show: "Quick test: is 0.5 + 0.25 == 0.75? Comment yes or no."}
+
+fact_check:
+  - claim: "0.1 + 0.2 prints 0.30000000000000004 in Java, Python and JavaScript, and 0.1 + 0.2 == 0.3 is false in Java"
+    source: "derived from samples/Decimals.java with java 17.0.18; python -c \"print(0.1 + 0.2)\"; node -e \"console.log(0.1 + 0.2)\""
+  - claim: "A double is IEEE 754 binary64: 1 sign bit, 11 exponent bits, 52 fraction bits"
+    source: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html (4.2.3 Floating-Point Types, Formats, and Values)"
+  - claim: "0.1's 52 fraction bits are 1001 repeating, rounded at the end to ...1010"
+    source: "derived from samples/Decimals.java (Double.doubleToLongBits(0.1))"
+  - claim: "new BigDecimal(0.1) is 0.1000000000000000055511151231257827021181583404541015625"
+    source: "derived from samples/Decimals.java; https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/math/BigDecimal.html#%3Cinit%3E(double)"
+  - claim: "(int) (4.35 * 100) is 434 (4.35 * 100 is 434.99999999999994); adding 0.10 ten times gives 0.9999999999999999, not 1.0"
+    source: "derived from samples/Money.java with java 17.0.18"
+  - claim: "new BigDecimal(\"0.10\") added ten times is exactly 1.00; 10 cents in a long, ten times, is 100"
+    source: "derived from samples/Money.java with java 17.0.18"
+  - claim: "0.5 + 0.25 == 0.75 is true: halves and quarters have exact binary forms"
+    source: "derived from samples/Decimals.java (answered in the pinned comment)"
