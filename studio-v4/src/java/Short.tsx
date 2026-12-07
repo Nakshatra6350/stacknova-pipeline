@@ -7,7 +7,7 @@ import { Shot } from "../LastSeat";
 import { C } from "../theme";
 import { FPS, Line, TAIL, Timeline, frames } from "../timeline";
 import { Backdrop } from "../ui";
-import { Bed, SeriesBar, Sfx, WordCaptions } from "./ui";
+import { Bed, NoLigatures, SeriesBar, Sfx, WordCaptions } from "./ui";
 
 export const shortDuration = (tl: Timeline) => frames(tl.duration + TAIL);
 
@@ -17,6 +17,7 @@ export const JavaShort: React.FC<{ tl: Timeline; audio: string; part: string; gl
     const duration = shortDuration(tl);
     return (
       <AbsoluteFill style={{ background: C.bg }}>
+        <NoLigatures />
         {tl.lines.map((line, n) => {
           const from = n === 0 ? 0 : frames(line.start);
           const to = n === tl.lines.length - 1 ? duration : frames(tl.lines[n + 1].start);

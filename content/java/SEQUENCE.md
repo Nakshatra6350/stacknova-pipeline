@@ -40,9 +40,17 @@ is true on JDK 17, so the money examples are (int) (4.35 * 100) = 434 and ten ti
 | 2.4 | "Interview question: why isn't 0.1 + 0.2 = 0.3? In every language." | 0.1 repeats in binary and a double rounds it (new BigDecimal(0.1)); money breaks ((int) (4.35 * 100) = 434); BigDecimal from a String, or long cents | One third in decimal, 0.333 forever |
 | 2.5 | "Interview question: why does this line throw a NullPointerException? There's no method call in it." | A ternary has one type: Integer + int → int, so cached.intValue() (javap shows it) throws on null; fix with Integer.valueOf; the -128..127 cache | A box around a value: null is no box |
 
-## Lesson 3: Control flow (not planned yet)
+## Lesson 3: Control flow (keyword FLOW)
 
-2.5 ends on Lesson 3's first question: "This loop over a byte never ends" (for (byte b = 0; b < 200; b++)). The
-notes' other hooks: "Java has no if statement at the bytecode level" (if_icmple, reversed), "Adding one case can change how
-your switch runs" (tableswitch vs lookupswitch), "\"Aa\" and \"BB\" have the same hash code" (String switch) and "How do you
-compile a loop that's already running?" (OSR).
+Notes PDF: `content/java/lesson-03/pack.yaml`. 3.1 to 3.3 are made (7 Dec 2026); 3.4 and 3.5 are planned and wait for the
+owner's go-ahead. One correction to the owner's notes: "the common path needs no jump" holds only for an if without an
+else. The real reason javac flips the test is layout: the body comes right after the test, so the jump that skips it
+must test the opposite (and an if/else still jumps once on either path: the true path's goto skips the else).
+
+| Part | Hook | The one idea | Analogy |
+|---|---|---|---|
+| 3.1 | "Interview question: why does this loop never end? It only counts a byte to 200." | for (byte b = 0; b < 200; b++): a byte stops at 127, so b < 200 is always true; b++ hides a cast (iadd, i2b), so 127 wraps to -128; javac doesn't warn; decimals too: d != 1.0 stepping by 0.1 walks past 1.0, and d < 1.0 runs 11 times; count with an int | A clock: an hour past 12 is 1, never 13 |
+| 3.2 | "Interview question: you write if (x > 5). Why does the bytecode test x <= 5?" | Bytecode has no if, only jumps (conditional and goto); javac puts the body right after the test, so the jump tests the opposite (if_icmple) and true falls through; == 0 → ifne, == null → ifnonnull; if (done = true) stores, then tests | A recipe card read top to bottom whose only trick is "skip to step 4" |
+| 3.3 | "Interview question: can adding one case change how your switch runs? Yes, and javap shows it." | Cases 1 to 10 → tableswitch (one jump target per value); add case 1000000 → lookupswitch (sorted keys, binary search, 11 cases ≤ 4 looks); 1, 2, 3, 5 is still a table (slot 4 → default); javac's rule: size + 3 × time; a few comparisons, not a speed trick | Numbered mailboxes (go straight to box 7) vs a dictionary (open the middle) |
+| 3.4 (planned) | "Interview question: \"Aa\" and \"BB\" have the same hash code. So how does a String switch tell them apart?" | A String switch is two switches: a lookupswitch on hashCode() to a case index, equals() to confirm, then a switch on the index; null throws (hashCode on null); switch expressions: arrows, no fall-through, yield | Sorting mail by postcode, then reading the name on the envelope |
+| 3.5 (planned) | "Interview question: how do you compile a loop that's already running?" | On-Stack Replacement: main runs once, so its hot loop is compiled mid-loop at a back-edge (PrintCompilation shows % at @ 4, the loop's test) | Swapping a car's engine while it's moving |

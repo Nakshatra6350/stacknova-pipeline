@@ -12,6 +12,10 @@ import { clamp } from "../ui";
 
 export const BRAND = `linear-gradient(90deg, #8b5cf6, ${C.pink} 50%, ${C.orange})`;
 
+/** Code as it is typed: JetBrains Mono would join <= and != into ≤ and ≠. A stylesheet rule, because
+ * every `font:` shorthand on an element resets an inherited font-variant-ligatures. */
+export const NoLigatures: React.FC = () => <style>{"* { font-variant-ligatures: none !important; }"}</style>;
+
 /** The channel's emblem and wordmark, and the series with this video's number. */
 export const SeriesBar: React.FC<{ part: string }> = ({ part }) => (
   <div style={{ position: "absolute", left: 54, right: 54, top: 58, display: "flex", alignItems: "center",
@@ -170,7 +174,8 @@ export const Pill: React.FC<{ children: React.ReactNode; color: string; size?: n
                    padding: `${size * 0.3}px ${size * 0.7}px`, whiteSpace: "nowrap", ...style }}>{children}</span>
   );
 
-const JAVA_KEYWORDS = new Set(["public", "class", "static", "void", "int", "for", "while", "new", "return"]);
+const JAVA_KEYWORDS = new Set(["public", "class", "static", "final", "void", "int", "byte", "short", "long", "double", "float", "char",
+  "boolean", "for", "while", "do", "if", "else", "switch", "case", "default", "break", "continue", "new", "return", "true", "false", "null"]);
 /** One line of Java in editor colours. */
 export function paintJava(code: string): React.ReactNode[] {
   const out: React.ReactNode[] = [];

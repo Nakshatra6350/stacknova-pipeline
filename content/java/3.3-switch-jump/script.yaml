@@ -1,0 +1,52 @@
+# Java Under the Hood 3.3 (Lesson 3, Control flow): "Can adding one case change how your switch
+# runs?" 3.2 promised it. In about a minute: cases 1 to 10 compile to a tableswitch, a row of jump
+# targets, like numbered mailboxes (go straight to the box); add case 1000000 and javac uses a
+# lookupswitch, the cases in order and searched like a dictionary (11 cases, at most 4 looks); a gap
+# (1, 2, 3, 5) is still a table, slot 4 jumping to default; javac weighs the table's size against the
+# search; the difference is a few comparisons. Every javap line is what JDK 17.0.18 printed for
+# samples/Days.java.
+id: 3.3-switch-jump
+lesson: 3
+part: "3.3"
+keyword: FLOW
+title: "One Extra Case Changes Your Switch"
+youtube_title: "How Does a Java switch Really Work? tableswitch vs lookupswitch #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: can adding one case change how your switch runs? Yes, and Java-p shows it.",
+     show: "Interview question: can adding one case change how your switch runs? Yes, and javap shows it."}
+  - {id: l2, scene: dense, say: "Cases one to ten compile to a table switch: a row of ten jump targets, one per case.",
+     show: "Cases 1 to 10 compile to a tableswitch: a row of ten jump targets, one per case."}
+  - {id: l3, scene: mailboxes, say: "Like numbered mailboxes: for seven, you don't search. You go straight to box seven. One step, however many cases.",
+     show: "Like numbered mailboxes: for 7, you don't search. You go straight to box 7. One step, however many cases."}
+  - {id: l4, scene: million, say: "Now add case one million. A table would need a million slots, for eleven cases.",
+     show: "Now add case 1000000. A table would need a million slots, for eleven cases."}
+  - {id: l5, scene: lookup, say: "So Java-c switches to a lookup switch: the cases in order, searched like a dictionary. Eleven cases, at most four looks.",
+     show: "So javac switches to a lookupswitch: the cases in order, searched like a dictionary. Eleven cases, at most four looks."}
+  - {id: l6, scene: gap, say: "Gaps are fine: one, two, three, five is still a table. Slot four just jumps to default.",
+     show: "Gaps are fine: 1, 2, 3, 5 is still a table. Slot 4 just jumps to default."}
+  - {id: l7, scene: rule, say: "Java-c weighs the table's size against the search time, and picks the cheaper one.",
+     show: "javac weighs the table's size against the search time, and picks the cheaper one."}
+  - {id: l8, scene: cost, say: "Does it matter? A few comparisons. It's not a speed trick. It's an interview answer."}
+  - {id: l9, scene: answer, say: "So: close-together cases jump straight to a slot. Spread-out cases get searched."}
+  - {id: l10, scene: next, say: "Next: two different strings, one hash code. So how does a string switch tell them apart?",
+     show: "Next: two different Strings, one hash code. So how does a String switch tell them apart?"}
+  - {id: l11, scene: question, say: "Quick test: cases one, three, five and seven. Table switch, or lookup switch? Comment your answer.",
+     show: "Quick test: cases 1, 3, 5 and 7. tableswitch, or lookupswitch? Comment your answer."}
+
+fact_check:
+  - claim: "A switch on cases 1 to 10 compiles to tableswitch { // 1 to 10 }, one jump target per value plus default"
+    source: "derived from samples/Days.java (dense) with javap -c, JDK 17.0.18"
+  - claim: "A tableswitch indexes its jump table by value - low, after checking low <= value <= high: no search"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-6.html#jvms-6.5.tableswitch"
+  - claim: "Adding case 1000000 makes javac emit lookupswitch { // 11 } with the 11 keys in ascending order"
+    source: "derived from samples/Days.java (sparse) with javap -c"
+  - claim: "lookupswitch keys are sorted so the JVM can search faster than linearly; HotSpot's interpreter binary-searches long ones (11 keys: at most 4 comparisons)"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-6.html#jvms-6.5.lookupswitch ; https://github.com/openjdk/jdk17u/blob/master/src/hotspot/share/interpreter/rewriter.cpp (_fast_binaryswitch)"
+  - claim: "Cases 1, 2, 3, 5 compile to tableswitch { // 1 to 5 } whose slot 4 jumps to the default target"
+    source: "derived from samples/Days.java (gap) with javap -c"
+  - claim: "javac picks tableswitch when 4 + (hi - lo + 1) + 3 * 3 <= 3 + 2 * n + 3 * n (space plus three times the time), else lookupswitch"
+    source: "https://github.com/openjdk/jdk17u/blob/master/src/jdk.compiler/share/classes/com/sun/tools/javac/jvm/Gen.java (visitSwitch: table_space_cost, lookup_space_cost)"
+  - claim: "Quick test: cases 1, 3, 5, 7 compile to a tableswitch (slots 2, 4, 6 jump to default); cases 10, 20, 30, 40 to a lookupswitch"
+    source: "derived from samples/Days.java (odd, tens) with javap -c (answered in the pinned comment)"
+  - claim: "\"Aa\".hashCode() and \"BB\".hashCode() are both 2112, and a String switch calls hashCode, then equals (3.4)"
+    source: "derived from content/java/lesson-03/samples/Check.java with java and javap -c"

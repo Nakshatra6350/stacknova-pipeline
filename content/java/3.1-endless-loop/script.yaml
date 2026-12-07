@@ -1,0 +1,52 @@
+# Java Under the Hood 3.1 (Lesson 3, Control flow): "Why does this loop never end?" 2.5 promised it.
+# In about a minute: for (byte b = 0; b < 200; b++) runs forever; a byte stops at 127, so b < 200 is
+# always true; b++ hides a cast (javap -c shows iadd, then i2b), so 127 + 1 wraps to -128, like a
+# clock past twelve; the same with decimals: d != 1.0 stepping by 0.1 walks past 1.0, and even d < 1.0
+# runs 11 times; the fix is an int counter. Every output is what JDK 17.0.18 printed for samples/.
+id: 3.1-endless-loop
+lesson: 3
+part: "3.1"
+keyword: FLOW
+title: "This Loop Over a Byte Never Ends"
+youtube_title: "Why Does This Java Loop Never End? #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: why does this loop never end? It only counts a byte to two hundred.",
+     show: "Interview question: why does this loop never end? It only counts a byte to 200."}
+  - {id: l2, scene: run, say: "Run it: b climbs to one twenty-seven, jumps to minus one twenty-eight, and keeps going.",
+     show: "Run it: b climbs to 127, jumps to -128, and keeps going."}
+  - {id: l3, scene: range, say: "A byte stops at one twenty-seven, so b is always below two hundred. The condition never fails.",
+     show: "A byte stops at 127, so b is always below 200. The condition never fails."}
+  - {id: l4, scene: javap, say: "And b plus plus hides a cast. Java-p shows it: add one, then i two b, back to a byte.",
+     show: "And b++ hides a cast. javap shows it: add one, then i2b, back to a byte."}
+  - {id: l5, scene: clock, say: "Like a clock: an hour past twelve is one, never thirteen. One past one twenty-seven is minus one twenty-eight.",
+     show: "Like a clock: an hour past 12 is 1, never 13. One past 127 is -128."}
+  - {id: l6, scene: double, say: "Decimals do it too. Add zero point one until d equals one, and it never does.",
+     show: "Decimals do it too. Add 0.1 until d equals 1, and it never does."}
+  - {id: l7, scene: steps, say: "After ten steps, d is zero point nine nine nine nine. After eleven, about one point one. It steps right past.",
+     show: "After ten steps, d is 0.9999999999999999. After eleven, about 1.1. It steps right past."}
+  - {id: l8, scene: fix, say: "Even d less than one runs eleven times, not ten. The fix: count with an int instead.",
+     show: "Even d < 1.0 runs eleven times, not ten. The fix: count with an int instead."}
+  - {id: l9, scene: answer, say: "So: a byte can never reach two hundred, and a double can step right over one.",
+     show: "So: a byte can never reach 200, and a double can step right over 1."}
+  - {id: l10, scene: next, say: "Next: why Java-c turns every if you write upside down.",
+     show: "Next: why javac turns every if you write upside down."}
+  - {id: l11, scene: question, say: "Quick test: same loop, but b less than or equal to one twenty-seven. Does it ever end? Comment your answer.",
+     show: "Quick test: same loop, but b <= 127. Does it ever end? Comment your answer."}
+
+fact_check:
+  - claim: "for (byte b = 0; b < 200; b++) never ends: b goes 125, 126, 127, -128, -127 and is 43 at round 300"
+    source: "derived from samples/Endless.java with java 17.0.18 (stopped at round 300)"
+  - claim: "javac compiles it without a warning, even with -Xlint:all"
+    source: "derived from javac -Xlint:all samples/Endless.java (JDK 17.0.18): no output"
+  - claim: "A byte holds -128 to 127, so b < 200 is always true (b is promoted to int and compared with 200)"
+    source: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html (4.2.1); javap -c shows sipush 200, if_icmpge"
+  - claim: "b++ on a byte compiles to iload, iconst_1, iadd, i2b, istore: the add happens in int and i2b narrows it back, so 127 + 1 becomes -128"
+    source: "derived from javap -c of the loop (JDK 17.0.18); https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html (15.14.2: the sum is narrowed to the variable's type)"
+  - claim: "for (double d = 0.0; d != 1.0; d += 0.1) never ends: rounds 9 to 13 print 0.7999999999999999, 0.8999999999999999, 0.9999999999999999, 1.0999999999999999, 1.2"
+    source: "derived from samples/Steps.java with java 17.0.18 (stopped at round 1000, d = 99.8999999999986)"
+  - claim: "for (double d = 0.0; d < 1.0; d += 0.1) runs 11 times; an int counter i < 10 with d = i / 10.0 runs 10"
+    source: "derived from samples/Steps.java with java 17.0.18"
+  - claim: "Quick test: for (byte b = 0; b <= 127; b++) never ends (every byte is <= 127); b < 100 ends after 100 rounds"
+    source: "derived from samples/Quiz.java with java 17.0.18 (answered in the pinned comment)"
+  - claim: "In bytecode, if (x > 5) is compiled as if_icmple, a jump that skips the body when x <= 5 (3.2)"
+    source: "derived from content/java/3.2-flipped-if/samples/Flip.java with javap -c"

@@ -1,0 +1,45 @@
+# Java Under the Hood 3.2 (Lesson 3, Control flow): "You write if (x > 5). Why does the bytecode test
+# x <= 5?" 3.1 promised it. In about a minute: bytecode has no if, only jumps (conditional ones and
+# goto); like a recipe card read top to bottom whose only trick is "skip to step 4", so "add flour if
+# sticky" has to be written "not sticky? skip the flour"; javac puts the body right after the test, so
+# the jump that skips it tests the opposite (if_icmple), and the true path falls through; == 0 becomes
+# ifne, == null becomes ifnonnull; the trap if (done = true) stores, then tests. Every javap line is
+# what JDK 17.0.18 printed for samples/.
+id: 3.2-flipped-if
+lesson: 3
+part: "3.2"
+keyword: FLOW
+title: "Why javac Turns Your if Upside Down"
+youtube_title: "Why Does Java Bytecode Flip Your if Statement? #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: you write if x is greater than five. Why does the bytecode test less than or equal?",
+     show: "Interview question: you write if (x > 5). Why does the bytecode test x <= 5?"}
+  - {id: l2, scene: jumps, say: "The bytecode has no if. Only jumps: jump if something is true, or jump always."}
+  - {id: l3, scene: recipe, say: "Like a recipe card read top to bottom, where the only trick is a note saying: skip to step four."}
+  - {id: l4, scene: flour, say: "To add flour only when the dough is sticky, the note must say: not sticky? Skip the flour."}
+  - {id: l5, scene: javap, say: "Java-c does the same. The body sits right after the test, so the jump that skips it tests the opposite. True just falls through.",
+     show: "javac does the same. The body sits right after the test, so the jump that skips it tests the opposite. True just falls through."}
+  - {id: l6, scene: flips, say: "Every test gets flipped: equals zero becomes jump if not zero. Equals null becomes jump if not null.",
+     show: "Every test gets flipped: == 0 becomes jump if not zero. == null becomes jump if not null."}
+  - {id: l7, scene: trap, say: "One trap it shows: if done equals true, with one equals sign, stores true, then tests it. Always true.",
+     show: "One trap it shows: if (done = true), with one = sign, stores true, then tests it. Always true."}
+  - {id: l8, scene: answer, say: "So: bytecode only has jumps, and when your test is false, it jumps over the body."}
+  - {id: l9, scene: next, say: "Next: add one case to a switch, and it can run a different way."}
+  - {id: l10, scene: question, say: "Quick test: if false, x plus plus, compiles. While false, x plus plus, doesn't. Why? Comment your answer.",
+     show: "Quick test: if (false) x++; compiles. while (false) x++; doesn't. Why? Comment your answer."}
+
+fact_check:
+  - claim: "if (x > 5) { label = \"big\"; } else { label = \"small\"; } compiles to iload_0, iconst_5, if_icmple 11, then the big branch and goto 14, then the small branch at 11"
+    source: "derived from samples/Flip.java with javap -c (JDK 17.0.18)"
+  - claim: "The JVM has no if instruction: control flow is conditional branches (ifeq, ifne, if_icmple, ifnull, ifnonnull...), goto, and the switches"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html (2.11.7 Control Transfer Instructions)"
+  - claim: "The then-branch is laid out right after the test, so the branch that skips it is taken when the condition is false; when it is true, execution falls through"
+    source: "derived from samples/Flip.java with javap -c; https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-3.html (3.5 More Control Examples)"
+  - claim: "if (x == 0) compiles to ifne; if (s == null) compiles to ifnonnull"
+    source: "derived from samples/Flip.java with javap -c (isZero, length)"
+  - claim: "boolean done = false; if (done = true) prints yes: javap shows iconst_1, dup, istore_1, ifeq (it stores, then tests the stored value); if (n = 1) with an int does not compile (int cannot be converted to boolean)"
+    source: "derived from samples/Assign.java with java and javap -c 17.0.18; javac on an int version"
+  - claim: "if (false) { x++; } compiles and javac leaves the body out of the class file (also for a static final boolean DEBUG = false); while (false) { x++; } is an error: unreachable statement"
+    source: "derived from samples/Dead.java (javap -c) and samples/Unreachable.java (javac error); https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html (14.22 Unreachable Statements, which explains the if exception)"
+  - claim: "A switch on cases 1 to 10 compiles to a tableswitch; adding case 1000000 makes it a lookupswitch (3.3)"
+    source: "derived from content/java/3.3-switch-jump/samples/Days.java with javap -c"

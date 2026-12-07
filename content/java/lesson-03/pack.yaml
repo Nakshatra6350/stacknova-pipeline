@@ -1,0 +1,261 @@
+# The free notes for Java Under the Hood, Lesson 3: Control flow (keyword FLOW), sent by hand to everyone
+# who follows and comments FLOW. Built by studio/scripts/pack.py content/java/lesson-03 into
+# out/release/packs/. Drawn from the owner's "Java Deep Dive" notes, Lesson 3; every output and every
+# bytecode line is real, from JDK 17.0.18 (HotSpot) on Windows, 7 Dec 2026 (samples/Check.java,
+# Same.java and Osr.java here, and the samples of 3.1, 3.2 and 3.3). Check.java also holds the webhook
+# platform's status switch and retry back-off from the notes, kept for Lesson 7 on. One change from
+# the notes: "the common path needs no jump" is true only for an if without an else, so the page on if
+# gives the real reason javac flips the test (the body sits right after it).
+keyword: FLOW
+file: stacknova-java-lesson-03-control-flow
+lang: java
+kicker: "JAVA UNDER THE HOOD · FREE NOTES · LESSON 3"
+title: Control Flow
+subtitle: Why the bytecode flips your if, how a switch picks between a jump table and a search, why some loops never end, and how the JVM compiles a loop that's already running.
+versions: "Every output and bytecode line in these notes is real: JDK 17.0.18 (HotSpot) on a Windows laptop, 7 Dec 2026."
+inside:
+  - "Part 1 · Decisions: if as a jump, the switch statement and expression, tableswitch vs lookupswitch, String switches"
+  - "Part 2 · Loops: backward jumps, loops that never end, unreachable code, On-Stack Replacement"
+  - "Part 3 · Interview kit: 10 questions, predict the output, a cheat sheet"
+
+sections:
+  - kind: text
+    title: Every if is a jump
+    lead: "The JVM has no if instruction. It has conditional jumps (ifeq, ifne, if_icmple, ifnull, ifnonnull …), goto, and the two switch instructions. javap -c shows what javac makes of an if:"
+    blocks:
+      - code: |
+          if (x > 5) { label = "big"; } else { label = "small"; }
+
+           0: iload_0
+           1: iconst_5
+           2: if_icmple 11      // x <= 5? jump to the else
+           5: ldc "big"
+           7: astore_1
+           8: goto 14           // skip the else
+          11: ldc "small"
+          13: astore_1
+          14: aload_1
+      - p: "**Why the test is flipped.** Bytecode runs top to bottom unless a jump says otherwise, and javac writes your code in the order you wrote it: the if body right after the test. So the jump has to skip the body, and you skip it when the condition is false. When it's true, nothing jumps: execution falls through into the body. (With an else, each path still jumps once: the true path's goto skips the else.)"
+      - code: |
+          if (x > 5)       if_icmple    // jump if x <= 5
+          if (x == 0)      ifne         // jump if not zero
+          if (s == null)   ifnonnull    // jump if not null
+      - callout: "boolean done = false; if (done = true) prints yes: it's an assignment, not a comparison. javap shows iconst_1, dup, istore_1, ifeq: store true, then test what was stored. With an int, if (n = 1) doesn't compile (int cannot be converted to boolean), because a condition must be a boolean. Write if (done), never if (done == true)."
+        label: THE ASSIGNMENT TRAP
+        tone: bad
+
+  - kind: text
+    title: The switch statement and the switch expression
+    lead: "A classic switch jumps to the matching case, then runs on until a break. Forgetting the break is fall-through:"
+    blocks:
+      - code: |
+          switch (1) {
+              case 1: System.out.println("A");    // no break: falls through
+              case 2: System.out.println("B"); break;
+              default: System.out.println("C");
+          }
+          A
+          B
+      - bullets:
+          - "**Allowed types:** byte, short, char, int, their wrappers, String (Java 7+) and enums. Not long, float, double or boolean: switch on a long and javac 17 says constant label of type int is not compatible with switch selector type long."
+          - "**Case labels must be compile-time constants,** and two equal labels don't compile."
+          - "**A null selector throws** NullPointerException in Java 17. Java 21 added case null."
+      - p: "**Switch expressions (Java 14+)** return a value, never fall through, and must cover every input:"
+      - code: |
+          String type = switch (day) {
+              case 1, 2, 3, 4, 5 -> "Weekday";
+              case 6, 7 -> {
+                  String s = "Week" + "end";
+                  yield s;                       // a block returns its value with yield
+              }
+              default -> throw new IllegalArgumentException("Bad day: " + day);
+          };
+      - p: "kind(3) is Weekday, kind(7) is Weekend, and kind(9) throws with the message Bad day: 9. Put the bad value in the message: \"Illegal argument\" tells whoever debugs it nothing."
+
+  - kind: table
+    title: tableswitch vs lookupswitch
+    lead: "javac compiles every switch to one of two instructions. Which one depends on how close together the case values are."
+    columns: [INSTRUCTION, CHOSEN WHEN, HOW IT FINDS THE CASE]
+    widths: "34mm 30mm 1fr"
+    rows:
+      - ["tableswitch", "values close together (1 to 10)", "an array of jump targets, indexed by value − lowest: one step"]
+      - ["lookupswitch", "values spread out (1 to 10 and 1000000)", "the values sorted, then searched: HotSpot's interpreter binary-searches long lists (11 cases, at most 4 looks)"]
+    after:
+      - code: |
+          cases 1 to 10              tableswitch  { // 1 to 10 }
+          cases 1 to 10, 1000000     lookupswitch { // 11 }
+          cases 1, 2, 3, 5           tableswitch  { // 1 to 5 }   // slot 4 → default
+          cases 1, 3, 5, 7           tableswitch  { // 1 to 7 }   // 2, 4, 6 → default
+          cases 10, 20, 30, 40       lookupswitch { // 4 }
+      - p: "**javac's rule** (Gen.visitSwitch in the JDK's source): a table costs 4 + (high − low + 1) words of space and 3 steps of time; a lookup costs 3 + 2 × cases words and one step per case. It picks the table when space + 3 × time comes out no larger. For 1 to 10: 23 against 53, a table. Add 1000000: 1,000,013 against 58, a lookup."
+      - callout: "A table from 1 to 1000000 would need a million 4-byte slots, 4 MB, and a method's bytecode can't be larger than 64 KB. In practice the difference is a few comparisons, and once the JIT compiles the method it builds its own code for either one. It's an interview answer, not a speed trick."
+        label: INTERVIEW TRAP
+        tone: ok
+
+  - kind: text
+    title: How a String switch works
+    lead: "Bytecode can only switch on an int, so javac turns a switch on a String into two switches: one on the String's hash code, then one on a case number."
+    blocks:
+      - code: |
+          switch (m) { case "GET": ... case "POST": ... }
+
+           5: invokevirtual String.hashCode
+           8: lookupswitch { 70454: 36, 2461856: 50, default: 61 }
+          36: ... ldc "GET",  invokevirtual String.equals    // equal: case 0
+          50: ... ldc "POST", invokevirtual String.equals    // equal: case 1
+          62: lookupswitch { 0: 88, 1: 91, default: 94 }
+      - p: "**Why equals after the hash?** Two different Strings can share a hash code: \"Aa\".hashCode() and \"BB\".hashCode() are both 2112. The hash narrows it down, equals confirms it. Like sorting mail by postcode, then reading the name on the envelope."
+      - p: "**And why a null String crashes it:** the very first step calls hashCode() on it."
+      - code: |
+          java.lang.NullPointerException: Cannot invoke "String.hashCode()"
+          because "<local1>" is null
+
+  - kind: text
+    title: A loop is a backward jump
+    lead: "Every loop is a test, a body, and a goto back to the test: the back-edge."
+    blocks:
+      - code: |
+          while (condition) { ... }            // tests first: may run 0 times
+          do { ... } while (condition);        // runs first: ALWAYS at least once
+          for (int i = 0; i < n; i++) { ... }  // set up, test, update
+          for (String s : list) { ... }        // for-each
+      - code: |
+          for (byte b = 0; b < 200; b++) work(b);
+
+           0: iconst_0
+           1: istore_0
+           2: iload_0
+           3: sipush 200
+           6: if_icmpge 21      // leave when b >= 200
+           9: iload_0
+          10: invokestatic work
+          13: iload_0
+          14: iconst_1
+          15: iadd
+          16: i2b               // b++ on a byte: add, then cast back
+          17: istore_0
+          18: goto 2            // the back-edge
+      - bullets:
+          - "**while (true) and for (;;) compile to the same bytes:** invokestatic tick, goto 0."
+          - "**A for-each over an array** is an ordinary index loop. **Over a List** it's an Iterator: List.iterator(), then hasNext() and next() each time round. That's why removing from a list inside a for-each throws ConcurrentModificationException (Lesson 11)."
+          - "**do { } while (false); runs once.** Use do-while when the body must run at least once: a retry, a menu, reading input until it's valid."
+          - "**break outer; leaves both loops.** Searching a 3 × 3 grid for 5 with a labeled break checks 5 cells, not 9. continue outer; skips to the outer loop's next round. In bytecode, labels are just gotos to different places."
+
+  - kind: text
+    title: Loops that never end
+    lead: "for (byte b = 0; b < 200; b++) compiles without a warning, even with -Xlint:all, and never stops. A byte stops at 127, so b < 200 is always true, and b++ (iadd, then i2b) wraps 127 to -128:"
+    blocks:
+      - code: |
+          round 128: b = 127
+          round 129: b = -128
+          round 300: b = 43, still going
+      - bullets:
+          - "**Same with b <= 127** (every byte is), and with for (char c = 0; c < 70000; c++): a char stops at 65,535, and at round 70,000 c is 4463."
+          - "**b < 100 is fine:** it ends after 100 rounds."
+      - p: "**Decimals miss their stop.** for (double d = 0.0; d != 1.0; d += 0.1) never ends, because 0.1 isn't exact in binary (Lesson 2):"
+      - code: |
+          round 11: d = 0.9999999999999999
+          round 12: d = 1.0999999999999999
+          round 1000: d = 99.8999999999986, still going
+      - p: "Even d < 1.0 runs **11** times, not 10. Count with an int and work the double out from it: for (int i = 0; i < 10; i++) { double d = i / 10.0; } runs 10 times."
+      - callout: "while (false) { x++; } doesn't compile: unreachable statement. Neither does while (true) { } followed by any statement. Add a break and it compiles. But if (false) { x++; } is allowed on purpose (JLS 14.22), for flags like if (DEBUG) with static final boolean DEBUG = false: javac leaves the body out of the class file entirely."
+        label: UNREACHABLE CODE
+        tone: ok
+
+  - kind: text
+    title: On-Stack Replacement
+    lead: "The JIT normally compiles a hot method, and the next call runs the compiled version (Lesson 1). But main is called once. A billion-round loop inside it would never get a next call, so it would stay interpreted."
+    blocks:
+      - from: samples/Osr.java
+        lines: [5, 11]
+      - code: |
+          java -XX:+PrintCompilation Osr
+            59   64 %   3   Osr::main @ 4 (32 bytes)
+            60   66 %   4   Osr::main @ 4 (32 bytes)
+      - p: "**% marks an OSR compile, and @ 4 is where it enters:** bytecode 4, the loop's test, which the back-edge (goto 4) jumps to. The JVM counts back-edges, and when the loop is hot it compiles it, waits for the next trip round, copies every local's current value (sum, i) into a compiled frame and carries on mid-loop in machine code. First at tier 3 (C1), then tier 4 (C2). Like swapping a car's engine while it's moving."
+
+  - kind: qa
+    title: 10 interview questions
+    items:
+      - q: "Why does for (byte b = 0; b < 200; b++) never end?"
+        a: "A byte never reaches 200: b < 200 is always true, and b++ wraps 127 to -128."
+      - q: "Why does for (double d = 0.0; d != 1.0; d += 0.1) never end?"
+        a: "Ten additions give 0.9999999999999999, and the next 1.0999999999999999: d steps past 1.0. Never stop a loop on == or != with doubles."
+      - q: "Why does javac flip the condition of an if?"
+        a: "The body comes right after the test, so the jump that skips it must test the opposite. A true condition falls through."
+      - q: "while (false) { x++; } vs if (false) { x++; }?"
+        a: "The while is an unreachable statement error. The if compiles on purpose, for if (DEBUG), and javac drops the body."
+      - q: "Can you switch on a long?"
+        a: "No: case labels are ints, and tableswitch and lookupswitch only work on ints."
+      - q: "Cases 1 to 10, then someone adds case 1000000. What changes?"
+        a: "tableswitch becomes lookupswitch: one indexed jump becomes a search of sorted keys. A few comparisons."
+      - q: "How does a String switch work, and what does null do?"
+        a: "hashCode() picks the case, equals() confirms it (\"Aa\" and \"BB\" share 2112), then a second switch runs it. null throws NPE."
+      - q: "while (true) vs for (;;)?"
+        a: "Identical bytecode: the body, then goto back to it."
+      - q: "When do you choose do-while?"
+        a: "When the body must run at least once: a retry, a menu, reading input until it's valid."
+      - q: "What is On-Stack Replacement, and why is it needed?"
+        a: "Compiling a loop while it runs and moving into it at a back-edge. A method called once, like main, would otherwise stay interpreted."
+
+  - kind: table
+    title: Predict the output
+    lead: "Cover the right side and try each one. Every answer is real JDK 17 output."
+    columns: [CODE, RESULT]
+    widths: "1fr 1fr"
+    rows:
+      - ["switch (1) { case 1: print(\"A\"); case 2: print(\"B\"); break; }", "A, then B (fall-through)"]
+      - ["String s = null; switch (s) { … }", {t: "NullPointerException", tone: bad}]
+      - ["boolean done = false; if (done = true) print(\"yes\");", "yes"]
+      - ["for (byte b = 0; b < 100; b++) count++;", "count is 100"]
+      - ["for (byte b = 0; b <= 127; b++)", {t: "runs forever", tone: bad}]
+      - ["for (double d = 0.0; d < 1.0; d += 0.1) count++;", "count is 11"]
+      - ["for (int i = 0; i < 10; i++); { print(i); }", {t: "doesn't compile: cannot find symbol i", tone: bad}]
+      - ["while (true) { } print(\"done\");", {t: "doesn't compile: unreachable statement", tone: bad}]
+      - ["Math.min(1 << (33 - 1), 60)  (a retry back-off)", {t: "1: a shift by 32 is a shift by 0 (Lesson 2)", tone: bad}]
+      - ["\"Aa\".hashCode() == \"BB\".hashCode()", "true (both 2112)"]
+      - ["A switch on cases 1, 3, 5, 7 in javap -c", "tableswitch"]
+      - ["A switch on cases 10, 20, 30, 40 in javap -c", "lookupswitch"]
+    after:
+      - p: "**The mistakes people make:**"
+      - bullets:
+          - "Forgetting break in a classic switch: use the arrow form when you can."
+          - "Validating a range in default, so valid values throw."
+          - "Error messages without the bad value."
+          - "Waiting before the first attempt of a retry: the waits go between attempts. And capping a back-off after shifting: check attempt >= 7 first."
+          - "Stopping a loop on == or != with a double."
+
+  - kind: table
+    title: The one-page cheat sheet
+    lead: "Screenshot this one."
+    columns: [TOPIC, REMEMBER]
+    widths: "30mm 1fr"
+    rows:
+      - ["if", "A conditional jump that tests the opposite"]
+      - ["Condition", "Must be a boolean; = in a condition is a trap"]
+      - ["Classic switch", "Falls through without break"]
+      - ["Switch types", "byte, short, char, int, wrappers, String, enum"]
+      - ["Switch expression", "->, no fall-through, exhaustive, yield"]
+      - ["tableswitch", "Values close together: one indexed jump"]
+      - ["lookupswitch", "Values spread out: sorted keys, searched"]
+      - ["String switch", "hashCode, then equals; null throws"]
+      - ["Loops", "A test, a body, a goto back"]
+      - ["Endless loops", "byte < 200, char < 70000, double != 1.0"]
+      - ["if (false)", "Compiles and vanishes; while (false) is an error"]
+      - ["OSR", "A running loop moved into compiled code"]
+
+end:
+  video: "Java Under the Hood, Lesson 3: Control flow, on Instagram @stacknova.dev and YouTube @StackNovaDev."
+  next: "These are the notes for Lesson 3. Next is Lesson 4. Follow, and comment the keyword on Lesson 4's videos to get its notes."
+  more: "Run javap -c on your own code: one switch, one loop and one if teach more than a page of rules. That's how these notes were checked."
+
+sources_lead: Every claim in these notes comes from one of these, or from the outputs in them (JDK 17.0.18, 7 Dec 2026).
+extra_sources:
+  - {title: "The Java Language Specification, Java SE 17 — Chapter 14: Blocks, Statements, and Patterns (if, switch, while, do, for, break, 14.22 Unreachable Statements)", url: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html"}
+  - {title: "The Java Language Specification, Java SE 17 — 15.28 switch Expressions", url: "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.28"}
+  - {title: "The Java Virtual Machine Specification, Java SE 17 — 2.11.7 Control Transfer Instructions and 3.10 Compiling Switches", url: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-3.html#jvms-3.10"}
+  - {title: "The Java Virtual Machine Specification, Java SE 17 — tableswitch and lookupswitch", url: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-6.html#jvms-6.5.tableswitch"}
+  - {title: "The Java Virtual Machine Specification, Java SE 17 — 4.7.3 The Code Attribute (code_length less than 65536)", url: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-4.html#jvms-4.7.3"}
+  - {title: "OpenJDK 17, javac's Gen.java (visitSwitch: the tableswitch and lookupswitch costs)", url: "https://github.com/openjdk/jdk17u/blob/master/src/jdk.compiler/share/classes/com/sun/tools/javac/jvm/Gen.java"}
+  - {title: "OpenJDK 17, HotSpot's rewriter.cpp (lookupswitch rewritten to a linear or binary search)", url: "https://github.com/openjdk/jdk17u/blob/master/src/hotspot/share/interpreter/rewriter.cpp"}
+  - {title: "OpenJDK 17, HotSpot's opto/parse2.cpp (C2 turns both switch instructions into its own jump table or binary search)", url: "https://github.com/openjdk/jdk17u/blob/master/src/hotspot/share/opto/parse2.cpp"}
