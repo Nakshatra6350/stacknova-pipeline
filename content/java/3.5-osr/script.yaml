@@ -1,0 +1,46 @@
+# Java Under the Hood 3.5 (Lesson 3, Control flow): "main runs exactly once. So how does the loop inside
+# it ever become machine code?" 3.4 promised it, and it ends Lesson 3. In about a minute: the JIT normally
+# compiles a method after many calls, for the next call; main has no next call; like a relay race, a
+# faster runner takes the baton mid-race; the JVM counts jumps back to the loop's start (back-edges),
+# compiles a version that starts at the loop, and moves the running frame's locals into it (On-Stack
+# Replacement); -XX:+PrintCompilation shows % at @ 9, the loop's test, at tier 3 and 4; with
+# -XX:-UseOnStackReplacement the same loop takes about 30 s instead of 2. Teases Lesson 4. Every
+# output is what JDK 17.0.18 printed for samples/, timed with nothing else running.
+id: 3.5-osr
+lesson: 3
+part: "3.5"
+keyword: FLOW
+title: "How Java Compiles a Loop That's Already Running"
+youtube_title: "How Does Java Compile a Loop That's Already Running? #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: main runs exactly once. So how does the loop inside it ever become machine code?"}
+  - {id: l2, scene: normal, say: "Normally, the JIT compiles a method after many calls, and the next call gets the fast version."}
+  - {id: l3, scene: problem, say: "But main has no next call. A billion-round loop inside it would stay slow forever."}
+  - {id: l4, scene: relay, say: "So the JVM does what a relay team does: a faster runner takes the baton, and the race never stops."}
+  - {id: l5, scene: count, say: "It counts every jump back to the loop's start. Once the loop is hot, it compiles a version that starts right at the loop."}
+  - {id: l6, scene: handoff, say: "At the next jump back, it copies every local, sum and i, into the compiled frame, and carries on mid-loop."}
+  - {id: l7, scene: proof, say: "Print compilation shows it: the percent sign means on-stack replacement, at bytecode nine, the loop's test.",
+     show: "-XX:+PrintCompilation shows it: % means On-Stack Replacement, at bytecode 9, the loop's test."}
+  - {id: l8, scene: slow, say: "Turn it off, and the same loop takes about thirty seconds instead of two.",
+     show: "Turn it off, and the same loop takes about 30 seconds instead of 2."}
+  - {id: l9, scene: answer, say: "So: the JVM counts jumps back, compiles the hot loop, and moves the running frame into it."}
+  - {id: l10, scene: next, say: "That's lesson three. Next, lesson four: why you can't write a swap method in Java."}
+  - {id: l11, scene: question, say: "Quick test: a loop in main that runs ten times. Does it ever get compiled this way? Comment your answer."}
+
+fact_check:
+  - claim: "The JIT compiles a method once its invocation counter is hot, and later calls run the compiled code; main is called once"
+    source: "the owner's Java Deep Dive notes, Lesson 3 (Deep cut: On-Stack Replacement); Lesson 1.5's warm-up measurements"
+  - claim: "java -XX:+PrintCompilation Hot prints '% 3 Hot::main @ 9' then '% 4 Hot::main @ 9': % marks an OSR compile, 3 and 4 are the tiers (C1, C2), @ 9 the bytecode index it enters at"
+    source: "derived from samples/Hot.java with java 17.0.18"
+  - claim: "Bytecode 9 is the loop's test (iload 5; ldc 1000000000; if_icmpge 31), and goto 9 at 28 is the back-edge"
+    source: "derived from samples/Hot.java with javap -c"
+  - claim: "OSR moves the interpreter frame's state (the locals sum and i) into the compiled code and continues mid-loop"
+    source: "the owner's Java Deep Dive notes, Lesson 3 (transfers the running frame's state)"
+  - claim: "With OSR the loop of a billion rounds takes 2135 to 2258 ms; with -XX:-UseOnStackReplacement 27648 and 34139 ms (about 30 s)"
+    source: "derived from samples/Hot.java, java 17.0.18 on the owner's laptop, 3 runs and 2 runs, nothing else running"
+  - claim: "JDK 17's defaults: Tier3BackEdgeThreshold 60000, Tier4BackEdgeThreshold 40000, UseOnStackReplacement true"
+    source: "derived from java -XX:+PrintFlagsFinal -version (17.0.18)"
+  - claim: "Quick test: a 10-round loop in main is never OSR-compiled (PrintCompilation shows no TenRounds::main)"
+    source: "derived from samples/TenRounds.java with -XX:+PrintCompilation (answered in the pinned comment)"
+  - claim: "Java is always pass-by-value, so no method can swap two of the caller's variables (Lesson 4)"
+    source: "the owner's Java Deep Dive notes, Lesson 4 (the proof: no swap method is possible)"

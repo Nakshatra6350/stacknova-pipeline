@@ -1,0 +1,47 @@
+# Java Under the Hood 3.4 (Lesson 3, Control flow): "These two Strings have the same hash code. So how
+# does a String switch tell them apart?" 3.3 promised it. In about a minute: bytecode only switches on
+# ints, so javac switches on hashCode() first; a hash code is arithmetic on the letters ("Aa" and "BB"
+# are both 2112); like mail sorted by postcode, then the name read; javap shows the lookupswitch on the
+# hash, then String.equals; both cases in one switch share the 2112 slot, with two equals checks; then
+# a second switch on the case number; null crashes at hashCode(). Every output and javap line is what
+# JDK 17.0.18 printed for samples/.
+id: 3.4-string-switch
+lesson: 3
+part: "3.4"
+keyword: FLOW
+title: "How a String Switch Tells \"Aa\" From \"BB\""
+youtube_title: "How Does a Java String Switch Work? \"Aa\" vs \"BB\" #java"
+lines:
+  - {id: l1, scene: hook, say: "Interview question: these two strings have the same hash code. So how does a switch on strings tell them apart?",
+     show: "Interview question: these two Strings have the same hash code. So how does a String switch tell them apart?"}
+  - {id: l2, scene: ints, say: "Bytecode can only switch on an int. So Java-c turns each string into a number first: its hash code.",
+     show: "Bytecode can only switch on an int. So javac turns each String into a number first: its hash code."}
+  - {id: l3, scene: math, say: "A hash code is arithmetic on the letters: thirty-one times the first, plus the second. Both come out at twenty-one twelve.",
+     show: "A hash code is arithmetic on the letters: 31 times the first, plus the second. Both come out at 2112."}
+  - {id: l4, scene: postcode, say: "Like sorting mail by postcode. Two neighbours share a postcode, so the postman still reads the name."}
+  - {id: l5, scene: javap, say: "Java-p shows both steps: a lookup switch on the hash, then String dot equals, to read the name.",
+     show: "javap shows both steps: a lookupswitch on the hash, then String.equals, to read the name."}
+  - {id: l6, scene: collide, say: "Now give one switch both cases, and they share one slot, twenty-one twelve, with two equals checks inside.",
+     show: "Now give one switch both cases, and they share one slot, 2112, with two equals checks inside."}
+  - {id: l7, scene: second, say: "Then a second switch, on the matching case number, runs your code."}
+  - {id: l8, scene: npe, say: "And a null string crashes the switch: the very first step calls hash code on it.",
+     show: "And a null String crashes the switch: the very first step calls hashCode() on it."}
+  - {id: l9, scene: answer, say: "So: the hash finds the slot, and equals confirms the case."}
+  - {id: l10, scene: next, say: "Next: how do you compile a loop that's already running?"}
+  - {id: l11, scene: question, say: "Quick test: these two strings. Same hash code, or not? Comment your answer."}
+
+fact_check:
+  - claim: "\"Aa\".hashCode() and \"BB\".hashCode() are both 2112: 65 * 31 + 97 and 66 * 31 + 66"
+    source: "derived from samples/Hashes.java with java 17.0.18; https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html#hashCode() (s[0]*31^(n-1) + ... + s[n-1])"
+  - claim: "tableswitch and lookupswitch only take an int, so a switch on a String switches on its hashCode() first"
+    source: "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-3.html#jvms-3.10 (Compiling Switches); derived from samples/Collide.java with javap -c"
+  - claim: "javap -c shows invokevirtual String.hashCode, a lookupswitch on the hash, then invokevirtual String.equals for each case"
+    source: "derived from samples/Collide.java with javap -c (JDK 17.0.18)"
+  - claim: "With cases \"Aa\" and \"BB\", the lookupswitch has one key (2112) whose block calls equals(\"BB\") and equals(\"Aa\"), then a second lookupswitch on the case number (0, 1)"
+    source: "derived from samples/Collide.java with javap -c"
+  - claim: "A null String in the switch throws NullPointerException: Cannot invoke \"String.hashCode()\" because \"<local1>\" is null (javac copies the selector into a hidden local, so even -g can't name it)"
+    source: "derived from samples/Collide.java with javac -g and java 17.0.18"
+  - claim: "Quick test: \"Ab\".hashCode() and \"BC\".hashCode() are both 2113"
+    source: "derived from samples/Hashes.java (answered in the pinned comment)"
+  - claim: "main runs once, so its loop becomes machine code only through On-Stack Replacement (3.5)"
+    source: "derived from content/java/3.5-osr/samples/Hot.java with -XX:+PrintCompilation"

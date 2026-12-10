@@ -42,8 +42,8 @@ is true on JDK 17, so the money examples are (int) (4.35 * 100) = 434 and ten ti
 
 ## Lesson 3: Control flow (keyword FLOW)
 
-Notes PDF: `content/java/lesson-03/pack.yaml`. 3.1 to 3.3 are made (7 Dec 2026); 3.4 and 3.5 are planned and wait for the
-owner's go-ahead. One correction to the owner's notes: "the common path needs no jump" holds only for an if without an
+Notes PDF: `content/java/lesson-03/pack.yaml`. 3.1 to 3.3 were made on 7 Dec 2026, 3.4 and 3.5 on 10 Dec. Switch
+expressions (arrows, yield) are in the PDF only. One correction to the owner's notes: "the common path needs no jump" holds only for an if without an
 else. The real reason javac flips the test is layout: the body comes right after the test, so the jump that skips it
 must test the opposite (and an if/else still jumps once on either path: the true path's goto skips the else).
 
@@ -52,5 +52,7 @@ must test the opposite (and an if/else still jumps once on either path: the true
 | 3.1 | "Interview question: why does this loop never end? It only counts a byte to 200." | for (byte b = 0; b < 200; b++): a byte stops at 127, so b < 200 is always true; b++ hides a cast (iadd, i2b), so 127 wraps to -128; javac doesn't warn; decimals too: d != 1.0 stepping by 0.1 walks past 1.0, and d < 1.0 runs 11 times; count with an int | A clock: an hour past 12 is 1, never 13 |
 | 3.2 | "Interview question: you write if (x > 5). Why does the bytecode test x <= 5?" | Bytecode has no if, only jumps (conditional and goto); javac puts the body right after the test, so the jump tests the opposite (if_icmple) and true falls through; == 0 → ifne, == null → ifnonnull; if (done = true) stores, then tests | A recipe card read top to bottom whose only trick is "skip to step 4" |
 | 3.3 | "Interview question: can adding one case change how your switch runs? Yes, and javap shows it." | Cases 1 to 10 → tableswitch (one jump target per value); add case 1000000 → lookupswitch (sorted keys, binary search, 11 cases ≤ 4 looks); 1, 2, 3, 5 is still a table (slot 4 → default); javac's rule: size + 3 × time; a few comparisons, not a speed trick | Numbered mailboxes (go straight to box 7) vs a dictionary (open the middle) |
-| 3.4 (planned) | "Interview question: \"Aa\" and \"BB\" have the same hash code. So how does a String switch tell them apart?" | A String switch is two switches: a lookupswitch on hashCode() to a case index, equals() to confirm, then a switch on the index; null throws (hashCode on null); switch expressions: arrows, no fall-through, yield | Sorting mail by postcode, then reading the name on the envelope |
-| 3.5 (planned) | "Interview question: how do you compile a loop that's already running?" | On-Stack Replacement: main runs once, so its hot loop is compiled mid-loop at a back-edge (PrintCompilation shows % at @ 4, the loop's test) | Swapping a car's engine while it's moving |
+| 3.4 | "Interview question: these two Strings have the same hash code. So how does a String switch tell them apart?" | Bytecode only switches on ints, so javac switches on hashCode() ("Aa" and "BB": 65 × 31 + 97 = 66 × 31 + 66 = 2112), confirms with equals, then switches on the case number; both cases share the 2112 slot with two equals checks; null throws at hashCode() | Mail sorted by postcode, then the name read |
+| 3.5 | "Interview question: main runs exactly once. So how does the loop inside it ever become machine code?" | On-Stack Replacement: the JVM counts back-edges, compiles a version that starts at the loop, and moves the running frame's locals into it; PrintCompilation shows % at @ 9 (the loop's test), tier 3 then 4; with -XX:-UseOnStackReplacement the loop takes about 30 s instead of 2 | A relay team handing over the baton without stopping |
+
+3.5 ends on Lesson 4's opener: "why you can't write a swap method in Java" (pass-by-value, from the owner's Lesson 4 notes).
